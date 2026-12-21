@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.stringOption
 val packageIdentityPatch = patch(
     name = "Package Identity",
     description = "Changes the package to allow installation alongside the original app.",
-    default = true
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_PWM)
 
@@ -15,7 +15,7 @@ val packageIdentityPatch = patch(
         key = "packageName",
         title = "Package name",
         description = "Package name for the cloned app.",
-        default = "local.pwrd.pwm"
+        default = "local.pwrd.pwm",
     )
 
     finalize {
@@ -30,7 +30,7 @@ val packageIdentityPatch = patch(
                     if (name.startsWith("$oldPackageName.")) {
                         element.setAttribute(
                             "android:name",
-                            newPackageName + name.removePrefix(oldPackageName)
+                            newPackageName + name.removePrefix(oldPackageName),
                         )
                     }
                 }

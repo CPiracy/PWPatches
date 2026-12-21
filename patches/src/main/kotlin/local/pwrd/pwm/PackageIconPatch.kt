@@ -27,7 +27,7 @@ private fun File.writeFrom(input: InputStream) {
 val packageIconPatch = patch(
     name = "Package Icon",
     description = "Applies an overlay to the application icon.",
-    default = true
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_PWM)
 
@@ -36,7 +36,7 @@ val packageIconPatch = patch(
         title = "Icon mask",
         description = "Custom PNG overlay for the application icon.",
         allowedExtensions = listOf("png"),
-        recommendedSize = ImageSize(192, 192)
+        recommendedSize = ImageSize(192, 192),
     )
 
     execute {
