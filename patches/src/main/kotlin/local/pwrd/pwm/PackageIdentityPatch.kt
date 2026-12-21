@@ -1,8 +1,8 @@
 package local.pwrd.pwm
 
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.patch.resourceXml
+import app.morphe.patcher.patch.stringOption
 
 val packageIdentityPatch = patch(
     name = "Package Identity",
@@ -18,7 +18,7 @@ val packageIdentityPatch = patch(
         default = "local.pwrd.pwm"
     )
 
-    execute {
+    finalize {
         resourceXml("AndroidManifest.xml").use { xml ->
             val oldPackageName = checkNotNull(xml.root.attribute("package"))
             val newPackageName = checkNotNull(packageName.value)
