@@ -10,15 +10,14 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.template"
+group = "local.pwrd.pwm"
 
 patches {
-    // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
-        description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
-        author = "Awesome dev"
+        name = "Perfect World Mobile Patches"
+        description = "Patches for Perfect World Mobile client"
+        source = "git@github.com:CPiracy/PWPatches.git"
+        author = "Codex"
         contact = "na"
         website = "na"
         license = "GPLv3"
