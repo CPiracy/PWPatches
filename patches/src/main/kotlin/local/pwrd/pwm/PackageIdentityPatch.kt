@@ -4,9 +4,9 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.patch.resourceXml
 
-val packageNamePatch = patch(
-    name = "Package Name",
-    description = "Changes the application package name.",
+val packageIdentityPatch = patch(
+    name = "Package Identity",
+    description = "Changes the package to allow installation alongside the original app.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_PWM)
@@ -14,7 +14,7 @@ val packageNamePatch = patch(
     val packageName = stringOption(
         key = "packageName",
         title = "Package name",
-        description = "Custom application package name.",
+        description = "Package name for the cloned app.",
         default = "local.pwrd.pwm"
     )
 
