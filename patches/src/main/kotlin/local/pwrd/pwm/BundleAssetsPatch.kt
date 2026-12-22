@@ -26,13 +26,8 @@ val bundleAssetsPatch = patch(
                 .filterNot { it.isDirectory }
                 .filter { it.name.startsWith("assets/") }
                 .forEach { entry ->
-                    val file = resourceFile(entry.name, false)
-
-                    archive.getInputStream(entry).use { input ->
-                        file.outputStream().use { output ->
-                            input.copyTo(output)
-                        }
-                    }
+                    resourceFile(entry.name, false)
+                        .writeFrom(archive.getInputStream(entry))
                 }
         }
 
