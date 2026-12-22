@@ -1,0 +1,26 @@
+package local.pwrd.pwm
+
+import java.io.File
+import java.io.InputStream
+
+import app.morphe.patcher.xml.XmlElement
+
+internal fun File.writeFrom(input: InputStream) {
+    input.use {
+        parentFile?.mkdirs()
+        outputStream().use { output -> it.copyTo(output) }
+    }
+}
+
+internal fun XmlElement.setMetadata(values: Map<String, String>) {
+    for ((name, value) in values) {
+        val metadata = children.find {
+            it.tag == "meta-data" && it.attribute("android:name") == name
+        } ?: appendChild("meta-data") {
+            setAttribute("android:name", name)
+        }
+
+        metadata.removeAttribute("android:resource")
+        metadata.setAttribute("android:value", value)
+    }
+}

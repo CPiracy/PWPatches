@@ -19,17 +19,7 @@ val facebookTelemetryPatch = patch(
     execute {
         resourceXml("AndroidManifest.xml").use { xml ->
             val application = xml.elements("application").single()
-
-            for ((name, value) in facebookMetadata) {
-                val metadata = application.children.find {
-                    it.tag == "meta-data" && it.attribute("android:name") == name
-                } ?: application.appendChild("meta-data") {
-                    setAttribute("android:name", name)
-                }
-
-                metadata.removeAttribute("android:resource")
-                metadata.setAttribute("android:value", value)
-            }
+            application.setMetadata(facebookMetadata)
 
             application.children
                 .filter { it.tag == "provider" }

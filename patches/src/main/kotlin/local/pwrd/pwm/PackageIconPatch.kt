@@ -1,8 +1,5 @@
 package local.pwrd.pwm
 
-import java.io.File
-import java.io.InputStream
-
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.ImageSize
 import app.morphe.patcher.patch.imageOption
@@ -15,13 +12,6 @@ private object IconResources {
 
     val layerTarget get() = resourceFile("res/drawable/app_layer.xml", false)
     val maskTarget get() = resourceFile("res/drawable-nodpi/app_mask.png", false)
-}
-
-private fun File.writeFrom(input: InputStream) {
-    input.use {
-        parentFile?.mkdirs()
-        outputStream().use { output -> it.copyTo(output) }
-    }
 }
 
 val packageIconPatch = patch(
