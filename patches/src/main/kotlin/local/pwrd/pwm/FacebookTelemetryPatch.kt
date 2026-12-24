@@ -9,6 +9,10 @@ private val facebookMetadata = mapOf(
     "com.facebook.sdk.AutoLogAppEventsEnabled" to "false",
 )
 
+private val facebookComponents = setOf(
+    "com.facebook.internal.FacebookInitProvider",
+)
+
 val facebookTelemetryPatch = patch(
     name = "Facebook Telemetry",
     description = "Disables Facebook SDK automatic initialization, event logging and advertising ID collection.",
@@ -20,13 +24,7 @@ val facebookTelemetryPatch = patch(
         resourceXml("AndroidManifest.xml").use { xml ->
             val application = xml.elements("application").single()
             application.setMetadata(facebookMetadata)
-
-            application.children
-                .filter { it.tag == "provider" }
-                .find {
-                    it.attribute("android:name") == "com.facebook.internal.FacebookInitProvider"
-                }
-                ?.setAttribute("android:enabled", "false")
+            application.disableComponents(facebookComponents)
         }
     }
 }

@@ -5,6 +5,14 @@ import java.io.InputStream
 
 import app.morphe.patcher.xml.XmlElement
 
+private val componentTags = setOf(
+    "activity",
+    "activity-alias",
+    "service",
+    "receiver",
+    "provider",
+)
+
 internal fun File.writeFrom(input: InputStream) {
     input.use {
         parentFile?.mkdirs()
@@ -23,4 +31,11 @@ internal fun XmlElement.setMetadata(values: Map<String, String>) {
         metadata.removeAttribute("android:resource")
         metadata.setAttribute("android:value", value)
     }
+}
+
+internal fun XmlElement.disableComponents(names: Set<String>) {
+    children
+        .filter { it.tag in componentTags }
+        .filter { it.attribute("android:name") in names }
+        .forEach { it.setAttribute("android:enabled", "false") }
 }

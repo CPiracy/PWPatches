@@ -31,6 +31,25 @@ private val googleMetadata = mapOf(
     "google_analytics_default_allow_ad_personalization_signals" to "false",
 )
 
+private val googleComponents = setOf(
+    // Firebase Sessions
+    "com.google.firebase.sessions.SessionLifecycleService",
+
+    // Firebase Cloud Messaging
+    "com.google.firebase.iid.FirebaseInstanceIdReceiver",
+    "com.google.firebase.messaging.FirebaseMessagingService",
+
+    // Google Analytics
+    "com.google.android.gms.measurement.AppMeasurementReceiver",
+    "com.google.android.gms.measurement.AppMeasurementService",
+    "com.google.android.gms.measurement.AppMeasurementJobService",
+
+    // Google DataTransport
+    "com.google.android.datatransport.runtime.backends.TransportBackendDiscovery",
+    "com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService",
+    "com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver",
+)
+
 val googleTelemetryPatch = patch(
     name = "Google Telemetry",
     description = "Disables automatic data collection by Google Analytics and Firebase services.",
@@ -42,6 +61,7 @@ val googleTelemetryPatch = patch(
         resourceXml("AndroidManifest.xml").use { xml ->
             val application = xml.elements("application").single()
             application.setMetadata(googleMetadata)
+            application.disableComponents(googleComponents)
         }
     }
 }
