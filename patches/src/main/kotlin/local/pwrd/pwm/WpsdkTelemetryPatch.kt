@@ -13,6 +13,7 @@ import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.Opcode
 
 private const val CRASHLYTICS =
@@ -190,6 +191,17 @@ private object AdvertisingIdLookup : Fingerprint(
     },
 )
 
+private object HttpDiagnostics : Fingerprint(
+    name = "intercept",
+    strings = listOf(
+        "------request log------",
+        "------response log------",
+    ),
+    custom = { method, _ ->
+        method.definingClass.startsWith("Lcom/wpsdk/global/base/net/")
+    },
+)
+
 private fun disableTelemetryMethods(
     owner: String,
     names: Set<String>,
@@ -240,6 +252,26 @@ private fun disableCachedIdentifier(key: String) {
     }
 }
 
+private fun removeHttpLogging(loggers: List<Match>) {
+    val interceptor = HttpDiagnostics.matchSingle().method
+    val targets = loggers.map { it.method.toString() }.toSet()
+
+    val calls = interceptor.implementation!!.instructions
+        .mapIndexedNotNull { index, instruction ->
+            if (
+                instruction.opcode == Opcode.INVOKE_STATIC &&
+                (instruction as ReferenceInstruction)
+                    .reference.toString() in targets
+            ) index else null
+        }
+
+    check(calls.size == 4)
+
+    calls.asReversed().forEach {
+        interceptor.removeInstruction(it)
+    }
+}
+
 val wpsdkTelemetryPatch = patch(
     name = "WPSDK Telemetry",
     description = "Disables WPSDK advertising, attribution, device analytics and crash reporting.",
@@ -250,8 +282,11 @@ val wpsdkTelemetryPatch = patch(
     execute {
         AdvertiseManagerIsLibraryAvailable.matchSingle().method.returnEarly(false)
         GlobalSdkInit.matchSingle().removeMatchedInstructions()
-        WpsdkCrashlyticsLog.matchAll().forEach(Match::removeMatchedInstructions)
         WpsdkAutoRegisterPush.matchSingle().method.returnEarly()
+
+        val loggers = WpsdkCrashlyticsLog.matchAll()
+        removeHttpLogging(loggers)
+        loggers.forEach(Match::removeMatchedInstructions)
 
         NaverJackpotDispatchLogs.matchSingle().method.returnEarly()
         AppsFlyerIdLookup.matchSingle().method.returnEarly("")
