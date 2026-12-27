@@ -178,20 +178,6 @@ private object HttpDiagnostics : Fingerprint(
     },
 )
 
-private fun disableTelemetryMethods(
-    owner: String,
-    names: Set<String>,
-) {
-    val matches = Fingerprint(
-        definingClass = owner,
-        returnType = "V",
-        custom = { method, _ -> method.name in names },
-    ).matchAll()
-
-    check(matches.map { it.method.name }.toSet() == names)
-    matches.forEach { it.method.returnEarly() }
-}
-
 private fun disableCachedIdentifier(key: String) {
     val matches = Fingerprint(
         filters = listOf(
@@ -269,12 +255,12 @@ val wpsdkTelemetryPatch = patch(
             it.method.returnEarly("")
         }
 
-        disableTelemetryMethods(
+        disableVoidMethods(
             "Lcom/wpsdk/dfga/sdk/DfgaPlatform;",
             dfgaTelemetryMethods,
         )
 
-        disableTelemetryMethods(
+        disableVoidMethods(
             "Lcom/wpsdk/global/core/GlobalSDKPlatform;",
             sdkTelemetryMethods,
         )
