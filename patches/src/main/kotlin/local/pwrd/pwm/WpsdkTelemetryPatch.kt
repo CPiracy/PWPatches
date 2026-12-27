@@ -34,12 +34,7 @@ private val wpsdkComponents = setOf(
 
     // WPSDK
     "com.wpsdk.log.InitPersistentLogProvider",
-    "com.wpsdk.global.core.moudle.push.FMPushService",
     "com.wpsdk.global.core.moudle.record.RoleLoginRecordReceiver",
-
-    // Game notifications
-    "com.wanmei.pwim.notification.AlarmReceiver",
-    "com.wanmei.pwim.notification.AlarmService",
 
     // Naver Jackpot
     "com.navercorp.nng.android.core.jackpot.JackpotLogCollectJobService",
@@ -125,25 +120,6 @@ private object WpsdkCrashlyticsLog : Fingerprint(
             opcode = Opcode.INVOKE_VIRTUAL,
             location = MatchAfterImmediately(),
         ),
-    ),
-    custom = { method, _ ->
-        method.definingClass.startsWith("Lcom/wpsdk/")
-    },
-)
-
-private object WpsdkAutoRegisterPush : Fingerprint(
-    returnType = "V",
-    parameters = listOf(
-        "Landroid/content/Context;",
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
-        "Ljava/lang/String;",
-        "I",
-    ),
-    strings = listOf(
-        "preference_param_settings_push_state",
-        "preference_param_show_push_terms",
-        "preference_param_push_terms",
     ),
     custom = { method, _ ->
         method.definingClass.startsWith("Lcom/wpsdk/")
@@ -282,7 +258,6 @@ val wpsdkTelemetryPatch = patch(
     execute {
         AdvertiseManagerIsLibraryAvailable.matchSingle().method.returnEarly(false)
         GlobalSdkInit.matchSingle().removeMatchedInstructions()
-        WpsdkAutoRegisterPush.matchSingle().method.returnEarly()
 
         val loggers = WpsdkCrashlyticsLog.matchAll()
         removeHttpLogging(loggers)

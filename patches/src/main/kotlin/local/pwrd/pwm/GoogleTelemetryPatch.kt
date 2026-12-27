@@ -15,9 +15,6 @@ private val googleMetadata = mapOf(
     // Firebase Crashlytics
     "firebase_crashlytics_collection_enabled" to "false",
 
-    // Firebase Cloud Messaging
-    "firebase_messaging_auto_init_enabled" to "false",
-
     // Firebase Performance Monitoring
     "firebase_performance_collection_deactivated" to "true",
     "firebase_performance_collection_enabled" to "false",
@@ -34,10 +31,6 @@ private val googleMetadata = mapOf(
 private val googleComponents = setOf(
     // Firebase Sessions
     "com.google.firebase.sessions.SessionLifecycleService",
-
-    // Firebase Cloud Messaging
-    "com.google.firebase.iid.FirebaseInstanceIdReceiver",
-    "com.google.firebase.messaging.FirebaseMessagingService",
 
     // Google Analytics
     "com.google.android.gms.measurement.AppMeasurementReceiver",

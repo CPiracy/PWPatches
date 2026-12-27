@@ -4,11 +4,6 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 
 private val excludedPermissions = setOf(
-    // Notifications and push messaging
-    "android.permission.POST_NOTIFICATIONS",
-    "android.permission.ACCESS_NOTIFICATION_POLICY",
-    "com.google.android.c2dm.permission.RECEIVE",
-
     // Advertising and attribution
     "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
     "android.permission.ACCESS_ADSERVICES_AD_ID",
@@ -42,9 +37,7 @@ val packagePermissionsPatch = patch(
 
     execute {
         resourceXml("AndroidManifest.xml").use { xml ->
-            xml.elements("uses-permission")
-                .filter { it.attribute("android:name") in excludedPermissions }
-                .forEach { it.remove() }
+            xml.root.removePermissions(excludedPermissions)
         }
     }
 }

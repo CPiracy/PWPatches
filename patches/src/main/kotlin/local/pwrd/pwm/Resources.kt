@@ -39,3 +39,9 @@ internal fun XmlElement.disableComponents(names: Set<String>) {
         .filter { it.attribute("android:name") in names }
         .forEach { it.setAttribute("android:enabled", "false") }
 }
+
+internal fun XmlElement.removePermissions(names: Set<String>) {
+    children("uses-permission")
+        .filter { it.attribute("android:name") in names }
+        .forEach { it.remove() }
+}
