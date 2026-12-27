@@ -19,6 +19,22 @@ private const val CRASHLYTICS =
 private const val CRASHLYTICS_COMPONENT_PREFIX =
     "com.google.firebase.components:com.google.firebase.crashlytics."
 
+private val wpsdkComponents = setOf(
+    // Adjust
+    "com.adjust.sdk.SystemLifecycleContentProvider",
+
+    // AppsFlyer
+    "com.appsflyer.MultipleInstallBroadcastReceiver",
+    "com.appsflyer.xiaomi_referrer.XiaomiReferrerInitProvider",
+    "com.appsflyer.huawei_referrer.HuaweiReferrerInitProvider",
+    "com.appsflyer.samsung_referrer.SamsungReferrerInitProvider",
+
+    // WPSDK
+    "com.wpsdk.log.InitPersistentLogProvider",
+    "com.wpsdk.global.core.moudle.push.FMPushService",
+    "com.wpsdk.global.core.moudle.record.RoleLoginRecordReceiver",
+)
+
 private object AdvertiseManagerIsLibraryAvailable : Fingerprint(
     definingClass = "Lcom/wpsdk/global/ad/AdvertiseManager;",
     parameters = listOf("I"),
@@ -98,7 +114,7 @@ private object WpsdkCrashlyticsLog : Fingerprint(
 
 val wpsdkTelemetryPatch = patch(
     name = "WPSDK Telemetry",
-    description = "Disables WPSDK advertising, device analytics and Firebase Crashlytics integration.",
+    description = "Disables WPSDK advertising, attribution, device analytics and crash reporting.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_PWM)
@@ -112,6 +128,9 @@ val wpsdkTelemetryPatch = patch(
         WpsdkCrashlyticsLog.matchAll().forEach(Match::removeMatchedInstructions)
 
         resourceXml("AndroidManifest.xml").use { xml ->
+            val application = xml.elements("application").single()
+            application.disableComponents(wpsdkComponents)
+
             xml.elements("meta-data")
                 .filter {
                     it.attribute("android:name")
