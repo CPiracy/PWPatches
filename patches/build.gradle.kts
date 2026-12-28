@@ -34,6 +34,8 @@ dependencies {
 
     // Android API level 26 is the minimum API the patches are compiled for (see buildAndroid).
     signature(libs.android.api.signature) { artifact { type = "signature" } }
+
+    implementation(project(":shared"))
 }
 
 animalsniffer {

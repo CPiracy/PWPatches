@@ -3,5 +3,9 @@ extension {
 }
 
 android {
-    namespace = "app.template.extension"
+    namespace = "local.pwrd.pwm"
+}
+
+dependencies {
+    implementation(project(":shared"))
 }
