@@ -14,24 +14,27 @@ internal class Record(
     val data: Field,
 )
 
-abstract class UnityObject internal constructor(
+abstract class UnityValue internal constructor(
     internal val record: Record,
-) {
-    val id get() = record.id
+    internal val data: Field,
+)
 
+abstract class UnityObject internal constructor(
+    record: Record,
+) : UnityValue(record, record.data) {
+    val id get() = record.id
     internal val scene get() = record.scene
-    internal val data get() = record.data
 }
 
 internal class Scalar<T>(
     private val key: String,
     private val accessor: KMutableProperty1<AssetTypeValue, T>,
-) : ReadWriteProperty<UnityObject, T> {
+) : ReadWriteProperty<UnityValue, T> {
 
-    override fun getValue(thisRef: UnityObject, property: KProperty<*>): T =
+    override fun getValue(thisRef: UnityValue, property: KProperty<*>): T =
         accessor.get(checkNotNull(thisRef.data[key].value))
 
-    override fun setValue(thisRef: UnityObject, property: KProperty<*>, value: T) {
+    override fun setValue(thisRef: UnityValue, property: KProperty<*>, value: T) {
         accessor.set(checkNotNull(thisRef.data[key].value), value)
     }
 }

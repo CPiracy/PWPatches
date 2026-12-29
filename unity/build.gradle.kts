@@ -8,6 +8,7 @@ import com.github.jpabscale.asset4j.io.AssetsFileWriter
 import com.github.jpabscale.asset4j.ttmap.Ttmap
 import com.github.jpabscale.asset4j.ttmap.TtmapResolver
 import com.github.jpabscale.asset4j.ttmap.TtmapType
+import com.github.jpabscale.asset4j.ttmap.TypeTreeNodeInline
 
 buildscript {
     repositories {
@@ -72,6 +73,12 @@ val scalarTypes = mapOf(
     "unsigned int" to (Long::class to "uint"),
 )
 
+val valueTypes = setOf(
+    "Vector2", "Vector2f", "Vector3f", "Vector4",
+    "Quaternionf", "Color", "ColorRGBA",
+    "Rect", "Rectf", "BitField",
+)
+
 fun String.toPropertyName(): String {
     val name = replace(Regex("^m_|^m(?=[A-Z])"), "")
         .split(' ')
@@ -81,30 +88,57 @@ fun String.toPropertyName(): String {
     else name.replaceFirstChar(Char::lowercase)
 }
 
-fun TtmapType.toKotlin(packageName: String): TypeSpec {
+fun TtmapType.childrenOf(index: Int): List<TypeTreeNodeInline> {
+    val level = nodes[index].level
+
+    return nodes.asSequence()
+        .drop(index + 1)
+        .takeWhile { it.level > level }
+        .filter { it.level == level + 1 }
+        .toList()
+}
+
+fun TypeTreeNodeInline.toProperty(packageName: String): PropertySpec? {
+    if (type in valueTypes) {
+        val valueType = ClassName(packageName, type)
+        return PropertySpec.builder(name.toPropertyName(), valueType)
+            .delegate("lazy { %T(record, data[%S]) }", valueType, name)
+            .build()
+    }
+
+    val (propertyType, delegate) = scalarTypes[type]
+        ?: return null
+
+    return PropertySpec.builder(name.toPropertyName(), propertyType)
+        .mutable()
+        .delegate("%L(%S)", delegate, name)
+        .build()
+}
+
+fun TtmapType.toKotlin(packageName: String, index: Int = 0): TypeSpec {
     val record = ClassName(packageName, "Record")
-    val unityObject = ClassName(packageName, "UnityObject")
+    val field = ClassName(packageName, "Field")
+    val nested = index != 0
 
-    return TypeSpec.classBuilder(nodes.first().type)
-        .primaryConstructor(
-            FunSpec.constructorBuilder()
-                .addModifiers(KModifier.INTERNAL)
-                .addParameter("record", record)
-                .build()
-        )
-        .superclass(unityObject)
+    val constructor = FunSpec.constructorBuilder()
+        .addModifiers(KModifier.INTERNAL)
+        .addParameter("record", record)
+
+    val type = TypeSpec.classBuilder(nodes[index].type)
         .addSuperclassConstructorParameter("record")
-        .addProperties(
-            nodes.filter { it.level == 1 }
-                .mapNotNull { node ->
-                    val (type, delegate) = scalarTypes[node.type]
-                        ?: return@mapNotNull null
 
-                    PropertySpec.builder(node.name.toPropertyName(), type)
-                        .mutable()
-                        .delegate("%L(%S)", delegate, node.name)
-                        .build()
-                }
+    if (nested) {
+        constructor.addParameter("data", field)
+        type.superclass(ClassName(packageName, "UnityValue"))
+            .addSuperclassConstructorParameter("data")
+    } else {
+        type.superclass(ClassName(packageName, "UnityObject"))
+    }
+
+    return type
+        .primaryConstructor(constructor.build())
+        .addProperties(
+            childrenOf(index).mapNotNull { it.toProperty(packageName) }
         )
         .build()
 }
@@ -140,6 +174,7 @@ val generateUnityTypes = tasks.register("generateUnityTypes") {
         resources.mkdirs()
 
         val file = FileSpec.builder(packageName, "UnityTypes")
+        val generated = mutableSetOf<String>()
 
         schemas.sortedBy { it.name }.forEach { schema ->
             val type = Ttmap.mapper.readValue(schema, TtmapType::class.java)
@@ -148,6 +183,11 @@ val generateUnityTypes = tasks.register("generateUnityTypes") {
                 .writeBytes(type.toByteArray(typeTreeVersion))
 
             file.addType(type.toKotlin(packageName))
+            type.nodes.forEachIndexed { index, node ->
+                if (node.level == 1 && node.type in valueTypes && generated.add(node.type)) {
+                    file.addType(type.toKotlin(packageName, index))
+                }
+            }
         }
 
         file.build().writeTo(sources)
