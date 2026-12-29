@@ -1,3 +1,5 @@
+import com.squareup.kotlinpoet.FileSpec
+import com.squareup.kotlinpoet.TypeSpec
 import com.github.jpabscale.asset4j.io.AssetsFileWriter
 import com.github.jpabscale.asset4j.ttmap.Ttmap
 import com.github.jpabscale.asset4j.ttmap.TtmapResolver
@@ -12,6 +14,7 @@ buildscript {
     }
 
     dependencies {
+        classpath(libs.kotlinpoet)
         classpath(libs.asset4j)
     }
 }
@@ -55,33 +58,63 @@ val extractAsset4j = tasks.register<Sync>("extractAsset4j") {
     into(layout.buildDirectory.dir("generated/asset4j"))
 }
 
-kotlin.sourceSets.main {
-    kotlin.srcDir(extractAsset4j)
+fun TtmapType.toKotlin(): TypeSpec =
+    TypeSpec.classBuilder(nodes.first().type)
+        .build()
+
+fun TtmapType.toByteArray(version: Long): ByteArray {
+    val blob = checkNotNull(TtmapResolver.toBlob(this))
+    val writer = AssetsFileWriter()
+
+    blob.write(writer, version)
+    return writer.toByteArray()
 }
 
-tasks.processResources {
+val generateUnityTypes = tasks.register("generateUnityTypes") {
     val typeTreeVersion = 23L
+    inputs.property("typeTreeVersion", typeTreeVersion)
+
+    val packageName = "${patches.group}.${project.name}"
+    inputs.property("packageName", packageName)
+
     val schemas = fileTree("src/main/resources/types") {
         include("*.json")
     }
-
-    inputs.property("typeTreeVersion", typeTreeVersion)
     inputs.files(schemas).withPathSensitivity(PathSensitivity.RELATIVE)
-    exclude("types/*.json")
+
+    val output = layout.buildDirectory.dir("generated/unity")
+    outputs.dir(output)
 
     doLast {
-        val dir = destinationDir.resolve("types")
-        dir.mkdirs()
+        val root = output.get().asFile
+        val sources = root.resolve("kotlin")
+        val resources = root.resolve("resources/types")
 
-        schemas.forEach { schema ->
+        resources.mkdirs()
+
+        val file = FileSpec.builder(packageName, "UnityTypes")
+
+        schemas.sortedBy { it.name }.forEach { schema ->
             val type = Ttmap.mapper.readValue(schema, TtmapType::class.java)
-            val blob = checkNotNull(TtmapResolver.toBlob(type))
 
-            val writer = AssetsFileWriter()
-            blob.write(writer, typeTreeVersion)
+            resources.resolve(schema.nameWithoutExtension)
+                .writeBytes(type.toByteArray(typeTreeVersion))
 
-            dir.resolve(schema.nameWithoutExtension)
-                .writeBytes(writer.toByteArray())
+            file.addType(type.toKotlin())
         }
+
+        file.build().writeTo(sources)
     }
+}
+
+kotlin.sourceSets.main {
+    kotlin.srcDir(extractAsset4j)
+    kotlin.srcDir(generateUnityTypes.map {
+        it.outputs.files.singleFile.resolve("kotlin")
+    })
+}
+
+tasks.processResources {
+    exclude("types/*.json")
+    from(generateUnityTypes.map { it.outputs.files.singleFile.resolve("resources") })
 }

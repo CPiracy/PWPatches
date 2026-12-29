@@ -5,6 +5,7 @@ smali = "a68ae1212f"
 gson = "2.15.0"
 animalsniffer = "2.0.1"
 gummy-bears = "0.16.0"
+kotlinpoet = "2.4.0"
 asset4j = "2d66992.2"
 
 [libraries]
@@ -13,6 +14,7 @@ android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", ve
 # Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
 #noinspection UnusedVersionCatalogEntry
 morphe-patcher = { module = "io.github.morpheapp:morphe-patcher", version.ref = "morphe-patcher" }
+kotlinpoet = { module = "com.squareup:kotlinpoet-jvm", version.ref = "kotlinpoet" }
 asset4j = { module = "com.github.jpabscale:asset4j", version.ref = "asset4j" }
 
 [plugins]
