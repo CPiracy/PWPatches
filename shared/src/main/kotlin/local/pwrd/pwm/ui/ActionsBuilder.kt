@@ -8,11 +8,11 @@ class ActionsBuilder {
     var secondary: Button? = null
         private set
 
-    fun primary(action: String, label: String = action) {
+    fun primary(action: ActionId, label: String) {
         primary = Button(action, label)
     }
 
-    fun secondary(action: String, label: String = action) {
+    fun secondary(action: ActionId, label: String) {
         secondary = Button(action, label)
     }
 }

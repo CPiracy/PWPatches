@@ -15,26 +15,33 @@ sealed interface FormRow {
         val key: String,
     ) : Text
 
+    data class Value(
+        val id: ValueId,
+    ) : Text
+
     data class Error(
-        val fallback: String? = null,
+        val fallback: ValueId? = null,
     ) : Text
 
     sealed interface Field : FormRow {
-        val id: String
+        val id: FieldId
     }
 
     data class Input(
-        override val id: String,
-        val type: InputType = InputType.TEXT,
+        override val id: FieldId,
+        val type: InputType,
+        val label: String,
     ) : Field
 
     data class Action(
-        override val id: String,
-        val action: String,
+        override val id: FieldId,
+        val action: ActionId,
+        val label: String,
     ) : Field
 
     data class Toggle(
-        val id: String,
+        val id: FieldId,
+        val label: String,
     ) : FormRow
 
     data object Fingerprint : FormRow

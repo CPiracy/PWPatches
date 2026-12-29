@@ -4,9 +4,9 @@ package local.pwrd.pwm.ui
 annotation class FormDsl
 
 @FormDsl
-class FormBuilder(private val id: String) {
+class FormBuilder(private val id: FormId) {
     private lateinit var title: String
-    private var close: String? = null
+    private var close: ActionId? = null
     private var rows: List<FormRow> = emptyList()
     private val actions = ActionsBuilder()
 
@@ -14,7 +14,7 @@ class FormBuilder(private val id: String) {
         title = key
     }
 
-    fun close(action: String) {
+    fun close(action: ActionId) {
         close = action
     }
 
@@ -36,5 +36,5 @@ class FormBuilder(private val id: String) {
     )
 }
 
-fun form(id: String, block: FormBuilder.() -> Unit): Form =
+fun form(id: FormId, block: FormBuilder.() -> Unit): Form =
     FormBuilder(id).apply(block).build()

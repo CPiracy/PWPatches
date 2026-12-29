@@ -8,20 +8,24 @@ class ContentBuilder {
         rows += FormRow.Label(key)
     }
 
-    fun error(fallback: String? = null) {
+    fun value(id: ValueId) {
+        rows += FormRow.Value(id)
+    }
+
+    fun error(fallback: ValueId? = null) {
         rows += FormRow.Error(fallback)
     }
 
-    fun input(id: String, type: InputType = InputType.TEXT) {
-        rows += FormRow.Input(id, type)
+    fun input(id: FieldId, type: InputType, label: String) {
+        rows += FormRow.Input(id, type, label)
     }
 
-    fun action(id: String, action: String) {
-        rows += FormRow.Action(id, action)
+    fun action(id: FieldId, action: ActionId, label: String) {
+        rows += FormRow.Action(id, action, label)
     }
 
-    fun toggle(id: String) {
-        rows += FormRow.Toggle(id)
+    fun toggle(id: FieldId, label: String) {
+        rows += FormRow.Toggle(id, label)
     }
 
     fun fingerprint() {
