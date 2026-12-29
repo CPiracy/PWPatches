@@ -18,3 +18,4 @@ configure<app.morphe.patches.gradle.SettingsExtension> {
 }
 
 include(":shared")
+include(":unity")

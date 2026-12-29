@@ -6,7 +6,7 @@ import com.github.jpabscale.asset4j.serializedfile.AssetsFile
 import com.github.jpabscale.asset4j.typetree.AssetClassID
 import com.github.jpabscale.asset4j.value.AssetTypeValueField
 
-internal class UnityScene(source: ByteArray) {
+class UnityScene(source: ByteArray) {
     private val file = AssetsFile().apply {
         read(AssetsFileReader(source))
     }
