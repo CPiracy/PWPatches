@@ -24,8 +24,12 @@ class UnityScene(source: ByteArray) {
     }
     private val metadata = file.metadata
     private val objectsByType = metadata.assetInfos.groupBy { it.typeId }
-    private val gameObjects = readClass(AssetClassID.GameObject, ::GameObject)
-    private val transforms = readClass(AssetClassID.Transform, ::Transform)
+
+    private val gameObjects by lazyClass(AssetClassID.GameObject, ::GameObject)
+    private val transforms by lazyClass(AssetClassID.Transform, ::Transform)
+    private val cameras by lazyClass(AssetClassID.Camera, ::Camera)
+    private val rigidbodies by lazyClass(AssetClassID.Rigidbody, ::Rigidbody)
+
     private val roots
         get() = transforms.values.filter { it.father.isNull }
             .map { it.owner }
@@ -35,21 +39,32 @@ class UnityScene(source: ByteArray) {
         return getValue(ref.pathID)
     }
 
-    private fun <T : UnityObject> readClass(
+    private fun <T : UnityObject> lazyClass(
         type: AssetClassID,
         constructor: (Record) -> T,
-    ) = objectsByType.getValue(type.id).associate {
-        val data = Templates.read(type.name, file.getObjectData(it.pathId))
-        val record = Record(this, it.pathId, data)
+    ) = lazy {
+        objectsByType.getValue(type.id).associate {
+            val data = Templates.read(type.name, file.getObjectData(it.pathId))
+            val record = Record(this, it.pathId, data)
 
-        it.pathId to constructor(record)
+            it.pathId to constructor(record)
+        }
     }
 
-    internal fun transformOf(gameObject: GameObject): Transform =
+    private fun <T : UnityObject> Map<Long, T>.componentOf(gameObject: GameObject): T =
         gameObject.components.mapNotNull { ref ->
             check(ref.fileID == 0)
-            transforms[ref.pathID]
+            this[ref.pathID]
         }.single()
+
+    internal fun transformOf(gameObject: GameObject) =
+        transforms.componentOf(gameObject)
+
+    internal fun cameraOf(gameObject: GameObject) =
+        cameras.componentOf(gameObject)
+
+    internal fun rigidbodyOf(gameObject: GameObject) =
+        rigidbodies.componentOf(gameObject)
 
     internal fun ownerOf(transform: Transform) =
         gameObjects.resolve(transform.gameObject)
@@ -76,6 +91,12 @@ val Transform.owner: GameObject
 
 val GameObject.transform: Transform
     get() = scene.transformOf(this)
+
+val GameObject.rigidbody: Rigidbody
+    get() = scene.rigidbodyOf(this)
+
+val GameObject.camera: Camera
+    get() = scene.cameraOf(this)
 
 val GameObject.children: List<GameObject>
     get() = scene.childrenOf(this)
