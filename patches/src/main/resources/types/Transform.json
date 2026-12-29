@@ -1,0 +1,290 @@
+{
+  "nodes": [
+    {
+      "version": 2,
+      "level": 0,
+      "typeFlags": 0,
+      "type": "Transform",
+      "name": "Base",
+      "byteSize": -1,
+      "index": 0,
+      "metaFlags": 32768,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "PPtr<GameObject>",
+      "name": "m_GameObject",
+      "byteSize": 12,
+      "index": 1,
+      "metaFlags": 65,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "m_FileID",
+      "byteSize": 4,
+      "index": 2,
+      "metaFlags": 65,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "SInt64",
+      "name": "m_PathID",
+      "byteSize": 8,
+      "index": 3,
+      "metaFlags": 65,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "Quaternionf",
+      "name": "m_LocalRotation",
+      "byteSize": 16,
+      "index": 4,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "float",
+      "name": "x",
+      "byteSize": 4,
+      "index": 5,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "float",
+      "name": "y",
+      "byteSize": 4,
+      "index": 6,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "float",
+      "name": "z",
+      "byteSize": 4,
+      "index": 7,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "float",
+      "name": "w",
+      "byteSize": 4,
+      "index": 8,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "Vector3f",
+      "name": "m_LocalPosition",
+      "byteSize": 12,
+      "index": 9,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "float",
+      "name": "x",
+      "byteSize": 4,
+      "index": 10,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "float",
+      "name": "y",
+      "byteSize": 4,
+      "index": 11,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "float",
+      "name": "z",
+      "byteSize": 4,
+      "index": 12,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "Vector3f",
+      "name": "m_LocalScale",
+      "byteSize": 12,
+      "index": 13,
+      "metaFlags": 2113536,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "float",
+      "name": "x",
+      "byteSize": 4,
+      "index": 14,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "float",
+      "name": "y",
+      "byteSize": 4,
+      "index": 15,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "float",
+      "name": "z",
+      "byteSize": 4,
+      "index": 16,
+      "metaFlags": 2097152,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "vector",
+      "name": "m_Children",
+      "byteSize": -1,
+      "index": 17,
+      "metaFlags": 32833,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 1,
+      "type": "Array",
+      "name": "Array",
+      "byteSize": -1,
+      "index": 18,
+      "metaFlags": 16449,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 3,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "size",
+      "byteSize": 4,
+      "index": 19,
+      "metaFlags": 65,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 3,
+      "typeFlags": 0,
+      "type": "PPtr<Transform>",
+      "name": "data",
+      "byteSize": 12,
+      "index": 20,
+      "metaFlags": 65,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 4,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "m_FileID",
+      "byteSize": 4,
+      "index": 21,
+      "metaFlags": 65,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 4,
+      "typeFlags": 0,
+      "type": "SInt64",
+      "name": "m_PathID",
+      "byteSize": 8,
+      "index": 22,
+      "metaFlags": 65,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "PPtr<Transform>",
+      "name": "m_Father",
+      "byteSize": 12,
+      "index": 23,
+      "metaFlags": 1,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "m_FileID",
+      "byteSize": 4,
+      "index": 24,
+      "metaFlags": 1,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "SInt64",
+      "name": "m_PathID",
+      "byteSize": 8,
+      "index": 25,
+      "metaFlags": 1,
+      "refTypeHash": 0
+    }
+  ]
+}

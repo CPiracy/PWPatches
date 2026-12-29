@@ -1,0 +1,136 @@
+{
+  "nodes": [
+    {
+      "version": 1,
+      "level": 0,
+      "typeFlags": 0,
+      "type": "MonoBehaviour",
+      "name": "Base",
+      "byteSize": -1,
+      "index": 0,
+      "metaFlags": 32768,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "PPtr<GameObject>",
+      "name": "m_GameObject",
+      "byteSize": 12,
+      "index": 1,
+      "metaFlags": 65,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "m_FileID",
+      "byteSize": 4,
+      "index": 2,
+      "metaFlags": 65,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "SInt64",
+      "name": "m_PathID",
+      "byteSize": 8,
+      "index": 3,
+      "metaFlags": 65,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "UInt8",
+      "name": "m_Enabled",
+      "byteSize": 1,
+      "index": 4,
+      "metaFlags": 16641,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "PPtr<MonoScript>",
+      "name": "m_Script",
+      "byteSize": 12,
+      "index": 5,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "m_FileID",
+      "byteSize": 4,
+      "index": 6,
+      "metaFlags": 8388609,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "SInt64",
+      "name": "m_PathID",
+      "byteSize": 8,
+      "index": 7,
+      "metaFlags": 8388609,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "string",
+      "name": "m_Name",
+      "byteSize": -1,
+      "index": 8,
+      "metaFlags": 557057,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 1,
+      "type": "Array",
+      "name": "Array",
+      "byteSize": -1,
+      "index": 9,
+      "metaFlags": 540673,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 3,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "size",
+      "byteSize": 4,
+      "index": 10,
+      "metaFlags": 524289,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 3,
+      "typeFlags": 0,
+      "type": "char",
+      "name": "data",
+      "byteSize": 1,
+      "index": 11,
+      "metaFlags": 524289,
+      "refTypeHash": 0
+    }
+  ]
+}

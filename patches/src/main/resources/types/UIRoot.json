@@ -1,0 +1,235 @@
+{
+  "nodes": [
+    {
+      "version": 1,
+      "level": 0,
+      "typeFlags": 0,
+      "type": "UIRoot",
+      "name": "Base",
+      "byteSize": -1,
+      "index": 0,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "PPtr<GameObject>",
+      "name": "m_GameObject",
+      "byteSize": -1,
+      "index": 1,
+      "metaFlags": 16384,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "m_FileID",
+      "byteSize": -1,
+      "index": 2,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "SInt64",
+      "name": "m_PathID",
+      "byteSize": -1,
+      "index": 3,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "UInt8",
+      "name": "m_Enabled",
+      "byteSize": -1,
+      "index": 4,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "PPtr<MonoScript>",
+      "name": "m_Script",
+      "byteSize": -1,
+      "index": 5,
+      "metaFlags": 16384,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "m_FileID",
+      "byteSize": -1,
+      "index": 6,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 0,
+      "type": "SInt64",
+      "name": "m_PathID",
+      "byteSize": -1,
+      "index": 7,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "string",
+      "name": "m_Name",
+      "byteSize": -1,
+      "index": 8,
+      "metaFlags": 16384,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 2,
+      "typeFlags": 1,
+      "type": "Array",
+      "name": "Array",
+      "byteSize": -1,
+      "index": 9,
+      "metaFlags": 16385,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 3,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "size",
+      "byteSize": 4,
+      "index": 10,
+      "metaFlags": 1,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 3,
+      "typeFlags": 0,
+      "type": "char",
+      "name": "data",
+      "byteSize": 1,
+      "index": 11,
+      "metaFlags": 1,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "scalingStyle",
+      "byteSize": -1,
+      "index": 12,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "manualWidth",
+      "byteSize": -1,
+      "index": 13,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "manualHeight",
+      "byteSize": -1,
+      "index": 14,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "minimumHeight",
+      "byteSize": -1,
+      "index": 15,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "int",
+      "name": "maximumHeight",
+      "byteSize": -1,
+      "index": 16,
+      "metaFlags": 0,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "UInt8",
+      "name": "fitWidth",
+      "byteSize": -1,
+      "index": 17,
+      "metaFlags": 16384,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "UInt8",
+      "name": "fitHeight",
+      "byteSize": -1,
+      "index": 18,
+      "metaFlags": 16384,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "UInt8",
+      "name": "adjustByDPI",
+      "byteSize": -1,
+      "index": 19,
+      "metaFlags": 16384,
+      "refTypeHash": 0
+    },
+    {
+      "version": 1,
+      "level": 1,
+      "typeFlags": 0,
+      "type": "UInt8",
+      "name": "shrinkPortraitUI",
+      "byteSize": -1,
+      "index": 20,
+      "metaFlags": 16384,
+      "refTypeHash": 0
+    }
+  ]
+}

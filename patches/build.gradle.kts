@@ -3,7 +3,24 @@ import com.android.tools.r8.D8
 import com.android.tools.r8.D8Command
 import com.android.tools.r8.OutputMode
 import com.android.tools.r8.utils.ArchiveResourceProvider
+import com.github.jpabscale.asset4j.io.AssetsFileWriter
+import com.github.jpabscale.asset4j.ttmap.Ttmap
+import com.github.jpabscale.asset4j.ttmap.TtmapResolver
+import com.github.jpabscale.asset4j.ttmap.TtmapType
 import ru.vyarus.gradle.plugin.animalsniffer.AnimalSniffer
+
+buildscript {
+    repositories {
+        mavenCentral()
+        maven("https://jitpack.io") {
+            content { includeGroup("com.github.jpabscale") }
+        }
+    }
+
+    dependencies {
+        classpath(libs.asset4j)
+    }
+}
 
 plugins {
     // Fails the build if the patches file uses JDK APIs that do not exist on Android.
@@ -55,6 +72,33 @@ val extractAsset4j = tasks.register<Sync>("extractAsset4j") {
 
 kotlin.sourceSets.main {
     kotlin.srcDir(extractAsset4j)
+}
+
+tasks.processResources {
+    val typeTreeVersion = 23L
+    val schemas = fileTree("src/main/resources/types") {
+        include("*.json")
+    }
+
+    inputs.property("typeTreeVersion", typeTreeVersion)
+    inputs.files(schemas).withPathSensitivity(PathSensitivity.RELATIVE)
+    exclude("types/*.json")
+
+    doLast {
+        val dir = destinationDir.resolve("types")
+        dir.mkdirs()
+
+        schemas.forEach { schema ->
+            val type = Ttmap.mapper.readValue(schema, TtmapType::class.java)
+            val blob = checkNotNull(TtmapResolver.toBlob(type))
+
+            val writer = AssetsFileWriter()
+            blob.write(writer, typeTreeVersion)
+
+            dir.resolve(schema.nameWithoutExtension)
+                .writeBytes(writer.toByteArray())
+        }
+    }
 }
 
 animalsniffer {
