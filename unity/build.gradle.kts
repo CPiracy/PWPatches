@@ -7,6 +7,7 @@ import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeVariableName
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
+import com.squareup.kotlinpoet.LIST
 import com.github.jpabscale.asset4j.io.AssetsFileWriter
 import com.github.jpabscale.asset4j.ttmap.Ttmap
 import com.github.jpabscale.asset4j.ttmap.TtmapResolver
@@ -132,7 +133,33 @@ fun TypeTreeNodeInline.valueType(): TypeName? {
     return if (type in valueTypes) ClassName(unityPackage, type) else null
 }
 
+fun TypeTreeNodeInline.referenceList(): PropertySpec? {
+    val (property, target, item) = when (name) {
+        "m_Children" -> Triple("children", "Transform", "it")
+        "m_Component" -> Triple("components", "UnityObject", "it[\"component\"]")
+        else -> return null
+    }
+
+    val pointer = ClassName(unityPackage, "PPtr")
+        .parameterizedBy(ClassName(unityPackage, target))
+
+    val getter = FunSpec.getterBuilder()
+        .addStatement(
+            "return data[%S].children.map { %T(record, %L) }",
+            "$name.Array",
+            pointer,
+            item,
+        )
+        .build()
+
+    return PropertySpec.builder(property, LIST.parameterizedBy(pointer))
+        .getter(getter)
+        .build()
+}
+
 fun TypeTreeNodeInline.toProperty(): PropertySpec? {
+    if (type == "vector") return referenceList()
+
     valueType()?.let { valueType ->
         return PropertySpec.builder(name.toPropertyName(), valueType)
             .delegate("lazy { %T(record, data[%S]) }", valueType, name)
