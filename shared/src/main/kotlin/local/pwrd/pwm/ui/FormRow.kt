@@ -1,5 +1,10 @@
 package local.pwrd.pwm.ui
 
+enum class TextStyle {
+    NORMAL,
+    WARNING,
+}
+
 enum class InputType {
     TEXT,
     PASSWORD,
@@ -13,6 +18,7 @@ sealed interface FormRow {
 
     data class Label(
         val key: String,
+        val style: TextStyle,
     ) : Text
 
     data class Value(

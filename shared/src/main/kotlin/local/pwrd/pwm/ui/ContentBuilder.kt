@@ -4,8 +4,8 @@ package local.pwrd.pwm.ui
 class ContentBuilder {
     private val rows = mutableListOf<FormRow>()
 
-    fun label(key: String) {
-        rows += FormRow.Label(key)
+    fun label(key: String, style: TextStyle = TextStyle.NORMAL) {
+        rows += FormRow.Label(key, style)
     }
 
     fun value(id: ValueId) {

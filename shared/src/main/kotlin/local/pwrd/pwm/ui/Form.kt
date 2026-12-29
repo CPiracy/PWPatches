@@ -1,5 +1,16 @@
 package local.pwrd.pwm.ui
 
+enum class ButtonStyle {
+    GOLD,
+    SILVER,
+}
+
+data class Button(
+    val action: ActionId,
+    val label: String,
+    val style: ButtonStyle,
+)
+
 data class Form(
     val id: FormId,
     val title: String,
@@ -7,9 +18,4 @@ data class Form(
     val primary: Button,
     val secondary: Button? = null,
     val close: ActionId? = null,
-)
-
-data class Button(
-    val action: ActionId,
-    val label: String,
 )
