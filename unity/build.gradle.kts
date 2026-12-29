@@ -4,6 +4,9 @@ import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.TypeName
+import com.squareup.kotlinpoet.TypeVariableName
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.github.jpabscale.asset4j.io.AssetsFileWriter
 import com.github.jpabscale.asset4j.ttmap.Ttmap
 import com.github.jpabscale.asset4j.ttmap.TtmapResolver
@@ -63,6 +66,18 @@ val extractAsset4j = tasks.register<Sync>("extractAsset4j") {
     into(layout.buildDirectory.dir("generated/asset4j"))
 }
 
+val unityPackage = "${patches.group}.${project.name}"
+
+val unitySchemas = fileTree("src/main/resources/types") {
+    include("*.json")
+}
+
+val objectTypes by lazy {
+    unitySchemas.associate {
+        it.nameWithoutExtension to ClassName(unityPackage, it.nameWithoutExtension)
+    }
+}
+
 val scalarTypes = mapOf(
     "string" to (String::class to "string"),
     "int" to (Int::class to "int"),
@@ -71,6 +86,7 @@ val scalarTypes = mapOf(
     "UInt8" to (Byte::class to "byte"),
     "UInt16" to (Int::class to "ushort"),
     "unsigned int" to (Long::class to "uint"),
+    "SInt64" to (Long::class to "long"),
 )
 
 val valueTypes = setOf(
@@ -98,16 +114,32 @@ fun TtmapType.childrenOf(index: Int): List<TypeTreeNodeInline> {
         .toList()
 }
 
-fun TypeTreeNodeInline.toProperty(packageName: String): PropertySpec? {
-    if (type in valueTypes) {
-        val valueType = ClassName(packageName, type)
+val TypeTreeNodeInline.className: String
+    get() = if (referenceType != null) "PPtr" else type
+
+val TypeTreeNodeInline.referenceType: String?
+    get() = type.takeIf { it.startsWith("PPtr<") && it.endsWith(">") }
+        ?.removeSurrounding("PPtr<", ">")
+        ?.removePrefix("$")
+
+fun TypeTreeNodeInline.valueType(): TypeName? {
+    referenceType?.let { target ->
+        val argument = objectTypes[target] ?: ClassName(unityPackage, "UnityObject")
+
+        return ClassName(unityPackage, "PPtr").parameterizedBy(argument)
+    }
+
+    return if (type in valueTypes) ClassName(unityPackage, type) else null
+}
+
+fun TypeTreeNodeInline.toProperty(): PropertySpec? {
+    valueType()?.let { valueType ->
         return PropertySpec.builder(name.toPropertyName(), valueType)
             .delegate("lazy { %T(record, data[%S]) }", valueType, name)
             .build()
     }
 
-    val (propertyType, delegate) = scalarTypes[type]
-        ?: return null
+    val (propertyType, delegate) = scalarTypes[type] ?: return null
 
     return PropertySpec.builder(name.toPropertyName(), propertyType)
         .mutable()
@@ -115,31 +147,31 @@ fun TypeTreeNodeInline.toProperty(packageName: String): PropertySpec? {
         .build()
 }
 
-fun TtmapType.toKotlin(packageName: String, index: Int = 0): TypeSpec {
-    val record = ClassName(packageName, "Record")
-    val field = ClassName(packageName, "Field")
+fun TtmapType.toKotlin(index: Int = 0): TypeSpec {
+    val node = nodes[index]
     val nested = index != 0
+    val unityObject = ClassName(unityPackage, "UnityObject")
 
     val constructor = FunSpec.constructorBuilder()
         .addModifiers(KModifier.INTERNAL)
-        .addParameter("record", record)
+        .addParameter("record", ClassName(unityPackage, "Record"))
 
-    val type = TypeSpec.classBuilder(nodes[index].type)
+    val type = TypeSpec.classBuilder(node.className)
+        .superclass(if (nested) ClassName(unityPackage, "UnityValue") else unityObject)
         .addSuperclassConstructorParameter("record")
 
     if (nested) {
-        constructor.addParameter("data", field)
-        type.superclass(ClassName(packageName, "UnityValue"))
-            .addSuperclassConstructorParameter("data")
-    } else {
-        type.superclass(ClassName(packageName, "UnityObject"))
+        constructor.addParameter("data", ClassName(unityPackage, "Field"))
+        type.addSuperclassConstructorParameter("data")
+    }
+
+    if (node.referenceType != null) {
+        type.addTypeVariable(TypeVariableName("T", unityObject))
     }
 
     return type
         .primaryConstructor(constructor.build())
-        .addProperties(
-            childrenOf(index).mapNotNull { it.toProperty(packageName) }
-        )
+        .addProperties(childrenOf(index).mapNotNull(TypeTreeNodeInline::toProperty))
         .build()
 }
 
@@ -154,14 +186,8 @@ fun TtmapType.toByteArray(version: Long): ByteArray {
 val generateUnityTypes = tasks.register("generateUnityTypes") {
     val typeTreeVersion = 23L
     inputs.property("typeTreeVersion", typeTreeVersion)
-
-    val packageName = "${patches.group}.${project.name}"
-    inputs.property("packageName", packageName)
-
-    val schemas = fileTree("src/main/resources/types") {
-        include("*.json")
-    }
-    inputs.files(schemas).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.property("unityPackage", unityPackage)
+    inputs.files(unitySchemas).withPathSensitivity(PathSensitivity.RELATIVE)
 
     val output = layout.buildDirectory.dir("generated/unity")
     outputs.dir(output)
@@ -173,19 +199,20 @@ val generateUnityTypes = tasks.register("generateUnityTypes") {
 
         resources.mkdirs()
 
-        val file = FileSpec.builder(packageName, "UnityTypes")
+        val file = FileSpec.builder(unityPackage, "UnityTypes")
         val generated = mutableSetOf<String>()
 
-        schemas.sortedBy { it.name }.forEach { schema ->
+        unitySchemas.sortedBy { it.name }.forEach { schema ->
             val type = Ttmap.mapper.readValue(schema, TtmapType::class.java)
 
             resources.resolve(schema.nameWithoutExtension)
                 .writeBytes(type.toByteArray(typeTreeVersion))
 
-            file.addType(type.toKotlin(packageName))
+            file.addType(type.toKotlin())
             type.nodes.forEachIndexed { index, node ->
-                if (node.level == 1 && node.type in valueTypes && generated.add(node.type)) {
-                    file.addType(type.toKotlin(packageName, index))
+                val supported = node.type in valueTypes || node.referenceType != null
+                if (node.level == 1 && supported && generated.add(node.className)) {
+                    file.addType(type.toKotlin(index))
                 }
             }
         }
