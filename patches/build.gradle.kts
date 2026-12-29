@@ -27,6 +27,7 @@ patches {
 // Separate configuration so gson is available at runtime for the
 // generatePatchesList task but never bundled into the APK.
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
+val asset4jSources = configurations.create("asset4jSources")
 
 dependencies {
     compileOnly(libs.gson)
@@ -36,6 +37,24 @@ dependencies {
     signature(libs.android.api.signature) { artifact { type = "signature" } }
 
     implementation(project(":shared"))
+
+    asset4jSources(libs.asset4j) {
+        isTransitive = false
+        artifact { classifier = "sources" }
+    }
+}
+
+val extractAsset4j = tasks.register<Sync>("extractAsset4j") {
+    from({ zipTree(asset4jSources.singleFile) })
+
+    include("**/io/**", "**/serializedfile/**", "**/typetree/**", "**/value/**")
+    exclude("**/ValueFieldJson.kt")
+
+    into(layout.buildDirectory.dir("generated/asset4j"))
+}
+
+kotlin.sourceSets.main {
+    kotlin.srcDir(extractAsset4j)
 }
 
 animalsniffer {
