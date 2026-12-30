@@ -59,7 +59,7 @@ class UnityScene(
             }
         }
     }
-    private val atlases by lazy {
+    internal val atlases by lazy {
         index.sprite.values.asSequence()
             .map { it.atlas }
             .filterNot { it.isNull }
@@ -79,10 +79,6 @@ class UnityScene(
             .map { it.owner }
 
     fun find(path: String) = roots.findPath(path)
-
-    fun atlas(spriteName: String) = atlases.single { atlas ->
-        atlas.sprites.any { it.name == spriteName }
-    }
 
     fun create(
         name: String,
@@ -265,6 +261,18 @@ val GameObject.parent: GameObject?
     get() = scene.parentOf(this)
 
 fun GameObject.find(path: String) = children.findPath(path)
+
+fun UISprite.useSprite(name: String) {
+    val matches = scene.atlases.filter { candidate ->
+        candidate.sprites.any { it.name == name }
+    }
+
+    if (matches.none { it.id == atlas.pathID && it.record.fileID == atlas.fileID }) {
+        atlas.pointTo(matches.single())
+    }
+
+    spriteName = name
+}
 
 inline fun <reified T : UnityObject> GameObject.add(): T =
     addScript(T::class.java) as T
