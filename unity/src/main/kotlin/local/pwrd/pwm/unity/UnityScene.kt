@@ -59,6 +59,18 @@ class UnityScene(
             }
         }
     }
+    private val atlases by lazy {
+        index.sprite.values.asSequence()
+            .map { it.atlas }
+            .filterNot { it.isNull }
+            .distinctBy { it.fileID to it.pathID }
+            .map { ref ->
+                val bytes = fileFor(ref.fileID).getObjectData(ref.pathID)
+                val data = Templates.read(UIAtlas::class.java.simpleName, bytes)
+                UIAtlas(Record(this, ref.pathID, data, ref.fileID))
+            }
+            .toList()
+    }
 
     private val gameObjects by lazyClass(AssetClassID.GameObject, ::GameObject)
     internal val index = ComponentIndex(this)
@@ -67,6 +79,10 @@ class UnityScene(
             .map { it.owner }
 
     fun find(path: String) = roots.findPath(path)
+
+    fun atlas(spriteName: String) = atlases.single { atlas ->
+        atlas.sprites.any { it.name == spriteName }
+    }
 
     fun create(
         name: String,

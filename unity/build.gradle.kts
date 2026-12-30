@@ -96,8 +96,11 @@ val valueTypes = setOf(
     "Rect", "Rectf", "BitField",
 )
 
+val memberPrefix = Regex("^m_|^m(?=[A-Z])")
+val unprefixedFieldPrefix = "plain"
+
 fun String.toPropertyName(): String {
-    val name = replace(Regex("^m_|^m(?=[A-Z])"), "")
+    val name = replace(memberPrefix, "")
         .split(' ')
         .joinToString("") { it.replaceFirstChar(Char::uppercase) }
 
@@ -113,6 +116,15 @@ fun TtmapType.childrenOf(index: Int): List<TypeTreeNodeInline> {
         .takeWhile { it.level > level }
         .filter { it.level == level + 1 }
         .toList()
+}
+
+fun TtmapType.arrayElement(field: TypeTreeNodeInline): TypeTreeNodeInline? {
+    val array = childrenOf(nodes.indexOf(field))
+        .singleOrNull { it.type == "Array" } ?: return null
+
+    return childrenOf(nodes.indexOf(array)).singleOrNull {
+        it.name == "data" && it.type == field.type && childrenOf(nodes.indexOf(it)).isNotEmpty()
+    }
 }
 
 val TypeTreeNodeInline.className: String
@@ -131,6 +143,22 @@ fun TypeTreeNodeInline.valueType(): TypeName? {
     }
 
     return if (type in valueTypes) ClassName(unityPackage, type) else null
+}
+
+fun TypeTreeNodeInline.valueList(): PropertySpec {
+    val item = ClassName(unityPackage, type)
+    val entries = Sequence::class.asClassName().parameterizedBy(item)
+
+    return PropertySpec.builder(name.toPropertyName(), entries)
+        .getter(
+            FunSpec.getterBuilder()
+                .addStatement(
+                    "return data[%S].children.asSequence().map { %T(record, it) }",
+                    "$name.Array", item,
+                )
+                .build()
+        )
+        .build()
 }
 
 fun TypeTreeNodeInline.referenceList(): PropertySpec? {
@@ -198,6 +226,26 @@ fun TypeTreeNodeInline.toProperty(): PropertySpec? {
         .build()
 }
 
+fun TtmapType.propertiesOf(index: Int): List<PropertySpec> {
+    val fields = childrenOf(index)
+    val members = fields.filter { memberPrefix.containsMatchIn(it.name) }
+        .map { it.name.toPropertyName() }
+        .toSet()
+
+    return fields.mapNotNull { field ->
+        val property = if (arrayElement(field) != null) {
+            field.valueList()
+        } else {
+            field.toProperty() ?: return@mapNotNull null
+        }
+
+        if (!memberPrefix.containsMatchIn(field.name) && property.name in members) {
+            val name = unprefixedFieldPrefix + property.name.replaceFirstChar(Char::uppercase)
+            property.toBuilder(name).build()
+        } else property
+    }
+}
+
 fun TtmapType.toKotlin(index: Int = 0): TypeSpec {
     val node = nodes[index]
     val nested = index != 0
@@ -222,7 +270,7 @@ fun TtmapType.toKotlin(index: Int = 0): TypeSpec {
 
     return type
         .primaryConstructor(constructor.build())
-        .addProperties(childrenOf(index).mapNotNull(TypeTreeNodeInline::toProperty))
+        .addProperties(propertiesOf(index))
         .build()
 }
 
@@ -314,10 +362,13 @@ val generateUnityTypes = tasks.register("generateUnityTypes") {
 
             file.addType(type.toKotlin())
             type.addComponent(components, file)
-            type.nodes.forEachIndexed { index, node ->
-                val supported = node.type in valueTypes || node.referenceType != null
-                if (node.level == 1 && supported && generated.add(node.className)) {
-                    file.addType(type.toKotlin(index))
+            type.childrenOf(0).mapNotNull { field ->
+                type.arrayElement(field) ?: field.takeIf {
+                    it.type in valueTypes || it.referenceType != null
+                }
+            }.forEach { node ->
+                if (generated.add(node.className)) {
+                    file.addType(type.toKotlin(type.nodes.indexOf(node)))
                 }
             }
         }
