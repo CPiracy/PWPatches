@@ -17,6 +17,7 @@ class UnityScene(
         lazy { parseAssets(loadExternal(entry.pathName)) }
     }
 
+    private var nextId = metadata.assetInfos.maxOf { it.pathId } + 1
     private val changes = mutableMapOf<Long, Field>()
     private val objectsByType = metadata.assetInfos.groupBy { it.typeId }
     private val behaviours by lazy {
@@ -57,6 +58,22 @@ class UnityScene(
         return writer.toByteArray()
     }
 
+    internal fun copyRecord(source: UnityObject): Record {
+        check(source.scene === this && source.record.fileID == 0)
+
+        val original = checkNotNull(metadata.getAssetInfo(source.id))
+        val info = AssetFileInfo().apply {
+            pathId = nextId++
+            typeIdOrIndex = original.typeIdOrIndex
+            typeId = original.typeId
+        }
+
+        val copy = Record(this, info.pathId, source.data.clone())
+        metadata.addAssetInfo(info)
+        markChanged(copy)
+        return copy
+    }
+
     internal fun markChanged(record: Record) {
         check(record.fileID == 0)
         changes[record.id] = record.data
@@ -90,9 +107,13 @@ class UnityScene(
     private fun <T : UnityObject> List<AssetFileInfo>.readObjects(
         name: String,
         constructor: (Record) -> T,
-    ) = associate { info ->
-        val data = Templates.read(name, file.getObjectData(info.pathId))
-        info.pathId to constructor(Record(this@UnityScene, info.pathId, data))
+    ): ObjectIndex<T> {
+        val objects = associateTo(mutableMapOf()) { info ->
+            val data = Templates.read(name, file.getObjectData(info.pathId))
+            info.pathId to constructor(Record(this@UnityScene, info.pathId, data))
+        }
+
+        return ObjectIndex(objects, constructor)
     }
 
     private fun <T : UnityObject> Map<Long, T>.resolve(ref: PPtr<T>): T {

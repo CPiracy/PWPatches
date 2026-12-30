@@ -2,9 +2,6 @@ import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
-import com.squareup.kotlinpoet.LIST
-import com.squareup.kotlinpoet.LONG
-import com.squareup.kotlinpoet.MAP
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeName
@@ -142,20 +139,11 @@ fun TypeTreeNodeInline.referenceList(): PropertySpec? {
         else -> return null
     }
 
-    val pointer = ClassName(unityPackage, "PPtr")
+    val listType = ClassName(unityPackage, "ReferenceList")
         .parameterizedBy(ClassName(unityPackage, target))
 
-    val getter = FunSpec.getterBuilder()
-        .addStatement(
-            "return data[%S].children.map { %T(record, %L) }",
-            "$name.Array",
-            pointer,
-            item,
-        )
-        .build()
-
-    return PropertySpec.builder(property, LIST.parameterizedBy(pointer))
-        .getter(getter)
+    return PropertySpec.builder(property, listType)
+        .delegate("lazy { %T(record, data[%S]) { %L } }", listType, "$name.Array", item)
         .build()
 }
 
@@ -220,7 +208,8 @@ fun TtmapType.addComponent(index: TypeSpec.Builder, file: FileSpec.Builder) {
 
     val target = objectTypes.getValue(type)
     val name = type.removePrefix("UI").toPropertyName()
-    val property = PropertySpec.builder(name, MAP.parameterizedBy(LONG, target))
+    val indexType = ClassName(unityPackage, "ObjectIndex").parameterizedBy(target)
+    val property = PropertySpec.builder(name, indexType)
 
     if (fields.any { it.name == "m_Script" }) {
         property.delegate("scene.lazyBehaviour(::%T)", target)
