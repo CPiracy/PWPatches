@@ -4,8 +4,8 @@ import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KMutableProperty1
 import kotlin.reflect.KProperty
 import com.github.jpabscale.asset4j.value.AssetTypeTemplateField
-import com.github.jpabscale.asset4j.value.AssetTypeValueField
 import com.github.jpabscale.asset4j.value.AssetTypeValue
+import com.github.jpabscale.asset4j.value.AssetTypeValueField
 
 internal typealias Template = AssetTypeTemplateField
 internal typealias Field = AssetTypeValueField

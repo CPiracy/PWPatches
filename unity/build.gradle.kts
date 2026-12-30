@@ -1,13 +1,15 @@
-import com.squareup.kotlinpoet.FileSpec
-import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.LIST
+import com.squareup.kotlinpoet.LONG
+import com.squareup.kotlinpoet.MAP
+import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeName
+import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.TypeVariableName
-import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
-import com.squareup.kotlinpoet.LIST
 import com.github.jpabscale.asset4j.io.AssetsFileWriter
 import com.github.jpabscale.asset4j.ttmap.Ttmap
 import com.github.jpabscale.asset4j.ttmap.TtmapResolver
@@ -210,6 +212,37 @@ fun TtmapType.toByteArray(version: Long): ByteArray {
     return writer.toByteArray()
 }
 
+fun TtmapType.addComponent(index: TypeSpec.Builder, file: FileSpec.Builder) {
+    val type = nodes.first().className
+    val fields = childrenOf(0)
+
+    if (type == "MonoBehaviour" || fields.none { it.name == "m_GameObject" }) return
+
+    val target = objectTypes.getValue(type)
+    val name = type.removePrefix("UI").toPropertyName()
+    val property = PropertySpec.builder(name, MAP.parameterizedBy(LONG, target))
+
+    if (fields.any { it.name == "m_Script" }) {
+        property.delegate("scene.lazyBehaviour(::%T)", target)
+    } else {
+        val ids = ClassName("com.github.jpabscale.asset4j.typetree", "AssetClassID")
+        property.delegate("scene.lazyClass(%T.%N, ::%T)", ids, type, target)
+    }
+
+    index.addProperty(property.build())
+
+    file.addProperty(
+        PropertySpec.builder(name, target)
+            .receiver(objectTypes.getValue("GameObject"))
+            .getter(
+                FunSpec.getterBuilder()
+                    .addStatement("return componentIn(scene.index.%N)", name)
+                    .build()
+            )
+            .build()
+    )
+}
+
 val generateUnityTypes = tasks.register("generateUnityTypes") {
     val typeTreeVersion = 23L
     inputs.property("typeTreeVersion", typeTreeVersion)
@@ -228,6 +261,13 @@ val generateUnityTypes = tasks.register("generateUnityTypes") {
 
         val file = FileSpec.builder(unityPackage, "UnityTypes")
         val generated = mutableSetOf<String>()
+        val components = TypeSpec.classBuilder("ComponentIndex")
+            .addModifiers(KModifier.INTERNAL)
+            .primaryConstructor(
+                FunSpec.constructorBuilder()
+                    .addParameter("scene", ClassName(unityPackage, "UnityScene"))
+                    .build()
+            )
 
         unitySchemas.sortedBy { it.name }.forEach { schema ->
             val type = Ttmap.mapper.readValue(schema, TtmapType::class.java)
@@ -236,6 +276,7 @@ val generateUnityTypes = tasks.register("generateUnityTypes") {
                 .writeBytes(type.toByteArray(typeTreeVersion))
 
             file.addType(type.toKotlin())
+            type.addComponent(components, file)
             type.nodes.forEachIndexed { index, node ->
                 val supported = node.type in valueTypes || node.referenceType != null
                 if (node.level == 1 && supported && generated.add(node.className)) {
@@ -244,7 +285,7 @@ val generateUnityTypes = tasks.register("generateUnityTypes") {
             }
         }
 
-        file.build().writeTo(sources)
+        file.addType(components.build()).build().writeTo(sources)
     }
 }
 
