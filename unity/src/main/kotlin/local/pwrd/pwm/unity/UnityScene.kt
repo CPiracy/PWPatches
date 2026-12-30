@@ -47,6 +47,30 @@ class UnityScene(
 
     fun find(path: String) = roots.findPath(path)
 
+    fun create(
+        name: String,
+        template: GameObject,
+        parent: GameObject? = null,
+    ): GameObject {
+        check(parent == null || parent.scene === this)
+
+        val source = template.transform
+        val father = parent?.transform
+        val node = gameObjects.copy(template)
+        val transform = index.transform.copy(source)
+
+        node.name = name
+        node.components.clear()
+        node.components.append(transform)
+
+        transform.gameObject.pointTo(node)
+        transform.children.clear()
+        transform.father.pointTo(father)
+        father?.children?.append(transform)
+
+        return node
+    }
+
     fun save(): ByteArray {
         changes.forEach { (id, data) ->
             val info = checkNotNull(metadata.getAssetInfo(id))
@@ -141,6 +165,20 @@ internal fun <T : UnityObject> GameObject.componentIn(index: Map<Long, T>): T =
         check(ref.fileID == 0)
         index[ref.pathID]
     }.single()
+
+internal fun <T : UnityObject> GameObject.copyComponent(
+    source: T,
+    index: ObjectIndex<T>,
+    owner: (T) -> PPtr<GameObject>,
+): T {
+    check(components.none { it.fileID == 0 && it.pathID in index })
+
+    val copy = index.copy(source)
+    owner(copy).pointTo(this)
+    components.append(copy)
+
+    return copy
+}
 
 private val PPtr<*>.isNull: Boolean
     get() = fileID == 0 && pathID == 0L

@@ -230,6 +230,20 @@ fun TtmapType.addComponent(index: TypeSpec.Builder, file: FileSpec.Builder) {
             )
             .build()
     )
+
+    if (type == "Transform") return
+
+    file.addFunction(
+        FunSpec.builder("copy")
+            .receiver(objectTypes.getValue("GameObject"))
+            .addParameter("source", target)
+            .returns(target)
+            .addStatement(
+                "return copyComponent(source, scene.index.%N) { it.gameObject }",
+                name,
+            )
+            .build()
+    )
 }
 
 val generateUnityTypes = tasks.register("generateUnityTypes") {
