@@ -3,6 +3,7 @@ package local.pwrd.pwm.unity
 import com.github.jpabscale.asset4j.io.AssetsFileReader
 import com.github.jpabscale.asset4j.io.AssetsFileWriter
 import com.github.jpabscale.asset4j.serializedfile.AssetsFile
+import com.github.jpabscale.asset4j.serializedfile.AssetFileInfo
 import com.github.jpabscale.asset4j.typetree.AssetClassID
 
 private val PPtr<*>.isNull: Boolean
@@ -18,38 +19,85 @@ private fun List<GameObject>.findPath(path: String): GameObject {
     return checkNotNull(current)
 }
 
-class UnityScene(source: ByteArray) {
-    private val file = AssetsFile().apply {
-        read(AssetsFileReader(source))
-    }
+private fun parseAssets(source: ByteArray) = AssetsFile().apply {
+    read(AssetsFileReader(source))
+}
+
+class UnityScene(
+    source: ByteArray,
+    loadExternal: (String) -> ByteArray,
+) {
+    private val file = parseAssets(source)
     private val metadata = file.metadata
     private val objectsByType = metadata.assetInfos.groupBy { it.typeId }
+    private val externalFiles = metadata.externals.map { entry ->
+        lazy { parseAssets(loadExternal(entry.pathName)) }
+    }
 
     private val gameObjects by lazyClass(AssetClassID.GameObject, ::GameObject)
     private val transforms by lazyClass(AssetClassID.Transform, ::Transform)
-    private val cameras by lazyClass(AssetClassID.Camera, ::Camera)
     private val rigidbodies by lazyClass(AssetClassID.Rigidbody, ::Rigidbody)
+    private val cameras by lazyClass(AssetClassID.Camera, ::Camera)
 
     private val roots
         get() = transforms.values.filter { it.father.isNull }
             .map { it.owner }
+
+    private val behaviours by lazy {
+        val names = mutableMapOf<Pair<Int, Long>, String>()
+
+        objectsByType.getValue(AssetClassID.MonoBehaviour.id).groupBy { info ->
+            val header = Templates.readBehaviourHeader(file.getObjectData(info.pathId))
+            val script = MonoBehaviour(Record(this, info.pathId, header)).script
+
+            if (script.isNull) return@groupBy null
+
+            names.getOrPut(script.fileID to script.pathID) {
+                val bytes = fileFor(script.fileID).getObjectData(script.pathID)
+                val data = Templates.read(AssetClassID.MonoScript.name, bytes)
+                val record = Record(this, script.pathID, data, script.fileID)
+
+                MonoScript(record).className
+            }
+        }
+    }
+
+    private val labels by lazyBehaviour(::UILabel)
+    private val sprites by lazyBehaviour(::UISprite)
+    private val panels by lazyBehaviour(::UIPanel)
+    private val textures by lazyBehaviour(::UITexture)
+    private val anchors by lazyBehaviour(::UIAnchor)
+    private val uiRoots by lazyBehaviour(::UIRoot)
 
     private fun <T : UnityObject> Map<Long, T>.resolve(ref: PPtr<T>): T {
         check(ref.fileID == 0)
         return getValue(ref.pathID)
     }
 
+    private fun <T : UnityObject> List<AssetFileInfo>.readObjects(
+        name: String,
+        constructor: (Record) -> T,
+    ) = associate { info ->
+        val data = Templates.read(name, file.getObjectData(info.pathId))
+        info.pathId to constructor(Record(this@UnityScene, info.pathId, data))
+    }
+
     private fun <T : UnityObject> lazyClass(
         type: AssetClassID,
         constructor: (Record) -> T,
     ) = lazy {
-        objectsByType.getValue(type.id).associate {
-            val data = Templates.read(type.name, file.getObjectData(it.pathId))
-            val record = Record(this, it.pathId, data)
-
-            it.pathId to constructor(record)
-        }
+        objectsByType.getValue(type.id).readObjects(type.name, constructor)
     }
+
+    private inline fun <reified T : UnityObject> lazyBehaviour(
+        noinline constructor: (Record) -> T,
+    ) = lazy {
+        val name = T::class.java.simpleName
+        behaviours.getValue(name).readObjects(name, constructor)
+    }
+
+    private fun fileFor(fileID: Int): AssetsFile =
+        if (fileID == 0) file else externalFiles[fileID - 1].value
 
     private fun <T : UnityObject> Map<Long, T>.componentOf(gameObject: GameObject): T =
         gameObject.components.mapNotNull { ref ->
@@ -60,11 +108,29 @@ class UnityScene(source: ByteArray) {
     internal fun transformOf(gameObject: GameObject) =
         transforms.componentOf(gameObject)
 
+    internal fun rigidbodyOf(gameObject: GameObject) =
+        rigidbodies.componentOf(gameObject)
+
     internal fun cameraOf(gameObject: GameObject) =
         cameras.componentOf(gameObject)
 
-    internal fun rigidbodyOf(gameObject: GameObject) =
-        rigidbodies.componentOf(gameObject)
+    internal fun labelOf(gameObject: GameObject) =
+        labels.componentOf(gameObject)
+
+    internal fun spriteOf(gameObject: GameObject) =
+        sprites.componentOf(gameObject)
+
+    internal fun panelOf(gameObject: GameObject) =
+        panels.componentOf(gameObject)
+
+    internal fun textureOf(gameObject: GameObject) =
+        textures.componentOf(gameObject)
+
+    internal fun anchorOf(gameObject: GameObject) =
+        anchors.componentOf(gameObject)
+
+    internal fun uiRootOf(gameObject: GameObject) =
+        uiRoots.componentOf(gameObject)
 
     internal fun ownerOf(transform: Transform) =
         gameObjects.resolve(transform.gameObject)
@@ -97,6 +163,24 @@ val GameObject.rigidbody: Rigidbody
 
 val GameObject.camera: Camera
     get() = scene.cameraOf(this)
+
+val GameObject.label: UILabel
+    get() = scene.labelOf(this)
+
+val GameObject.sprite: UISprite
+    get() = scene.spriteOf(this)
+
+val GameObject.panel: UIPanel
+    get() = scene.panelOf(this)
+
+val GameObject.texture: UITexture
+    get() = scene.textureOf(this)
+
+val GameObject.anchor: UIAnchor
+    get() = scene.anchorOf(this)
+
+val GameObject.uiRoot: UIRoot
+    get() = scene.uiRootOf(this)
 
 val GameObject.children: List<GameObject>
     get() = scene.childrenOf(this)

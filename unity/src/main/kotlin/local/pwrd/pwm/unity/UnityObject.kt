@@ -3,15 +3,18 @@ package local.pwrd.pwm.unity
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KMutableProperty1
 import kotlin.reflect.KProperty
+import com.github.jpabscale.asset4j.value.AssetTypeTemplateField
 import com.github.jpabscale.asset4j.value.AssetTypeValueField
 import com.github.jpabscale.asset4j.value.AssetTypeValue
 
+internal typealias Template = AssetTypeTemplateField
 internal typealias Field = AssetTypeValueField
 
 internal class Record(
     val scene: UnityScene,
     val id: Long,
     val data: Field,
+    val fileID: Int = 0,
 )
 
 abstract class UnityValue internal constructor(
