@@ -3,6 +3,7 @@ package local.pwrd.pwm.unity
 import com.github.jpabscale.asset4j.io.AssetsFileReader
 import com.github.jpabscale.asset4j.typetree.AssetClassID
 import com.github.jpabscale.asset4j.typetree.TypeTreeBlob
+import com.github.jpabscale.asset4j.value.AssetValueType
 
 internal object Templates {
     private const val VERSION_FROM_HEADER = 0xFFFFFFFFL
@@ -24,6 +25,17 @@ internal object Templates {
 
     private fun template(name: String) =
         cache.getOrPut(name) { load(name) }
+
+    private fun emptyField(template: Template): Field = Field().apply {
+        templateField = template
+
+        if (!template.isArray && template.valueType == AssetValueType.None) {
+            template.children.mapTo(children) { emptyField(it) }
+        }
+    }
+
+    fun create(name: String): Field =
+        read(name, emptyField(template(name)).writeToByteArray())
 
     fun read(name: String, data: ByteArray): Field {
         val reader = AssetsFileReader(data)

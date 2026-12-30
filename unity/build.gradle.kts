@@ -1,3 +1,4 @@
+import com.squareup.kotlinpoet.asClassName
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
@@ -147,8 +148,41 @@ fun TypeTreeNodeInline.referenceList(): PropertySpec? {
         .build()
 }
 
+fun TypeTreeNodeInline.mapEntries(): PropertySpec {
+    val field = ClassName(unityPackage, "Field")
+    val pair = Pair::class.asClassName().parameterizedBy(field, field)
+    val entries = Sequence::class.asClassName().parameterizedBy(pair)
+
+    return PropertySpec.builder(name.toPropertyName(), entries)
+        .addModifiers(KModifier.INTERNAL)
+        .getter(
+            FunSpec.getterBuilder()
+                .addStatement(
+                    "return data[%S].children.asSequence().map { it[%S] to it[%S] }",
+                    "$name.Array", "first", "second",
+                )
+                .build()
+        )
+        .build()
+}
+
+fun TypeTreeNodeInline.hash128(): PropertySpec {
+    val hash = ClassName("com.github.jpabscale.asset4j.io", "Hash128")
+
+    return PropertySpec.builder(name.toPropertyName(), hash)
+        .addModifiers(KModifier.INTERNAL)
+        .getter(
+            FunSpec.getterBuilder()
+                .addStatement("return %T(data[%S].writeToByteArray())", hash, name)
+                .build()
+        )
+        .build()
+}
+
 fun TypeTreeNodeInline.toProperty(): PropertySpec? {
     if (type == "vector") return referenceList()
+    if (type == "map") return mapEntries()
+    if (type == "Hash128") return hash128()
 
     valueType()?.let { valueType ->
         return PropertySpec.builder(name.toPropertyName(), valueType)

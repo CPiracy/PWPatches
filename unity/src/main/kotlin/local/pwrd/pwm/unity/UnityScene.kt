@@ -2,10 +2,13 @@ package local.pwrd.pwm.unity
 
 import com.github.jpabscale.asset4j.io.AssetsFileReader
 import com.github.jpabscale.asset4j.io.AssetsFileWriter
+import com.github.jpabscale.asset4j.io.Hash128
 import com.github.jpabscale.asset4j.serializedfile.AssetFileInfo
+import com.github.jpabscale.asset4j.serializedfile.AssetPPtr
 import com.github.jpabscale.asset4j.serializedfile.AssetsFile
 import com.github.jpabscale.asset4j.serializedfile.ContentReplacerFromBuffer
 import com.github.jpabscale.asset4j.typetree.AssetClassID
+import com.github.jpabscale.asset4j.typetree.TypeTreeType
 
 class UnityScene(
     source: ByteArray,
@@ -20,6 +23,28 @@ class UnityScene(
     private var nextId = metadata.assetInfos.maxOf { it.pathId } + 1
     private val changes = mutableMapOf<Long, Field>()
     private val objectsByType = metadata.assetInfos.groupBy { it.typeId }
+    private val scriptHashes by lazy {
+        val managers = parseAssets(loadExternal("globalgamemanagers"))
+        val type = AssetClassID.MonoManager
+        val info = managers.metadata.assetInfos.single { it.typeId == type.id }
+        val data = Templates.read(type.name, managers.getObjectData(info.pathId))
+        val manager = MonoManager(Record(this, info.pathId, data))
+
+        manager.scriptHashes.map { (id, hash) ->
+            id.writeToByteArray() to hash.writeToByteArray()
+        }.toList()
+    }
+    private val scripts by lazy {
+        metadata.scriptTypes.asSequence()
+            .map { it.fileId }
+            .distinct()
+            .flatMap { fileID ->
+                fileFor(fileID).metadata.assetInfos.asSequence()
+                    .filter { it.typeId == AssetClassID.MonoScript.id }
+                    .map { readScript(fileID, it.pathId) }
+            }
+            .groupBy({ it.className }, { it.record.fileID to it.id })
+    }
     private val behaviours by lazy {
         val names = mutableMapOf<Pair<Int, Long>, String>()
 
@@ -30,11 +55,7 @@ class UnityScene(
             if (script.isNull) return@groupBy null
 
             names.getOrPut(script.fileID to script.pathID) {
-                val bytes = fileFor(script.fileID).getObjectData(script.pathID)
-                val data = Templates.read(AssetClassID.MonoScript.name, bytes)
-                val record = Record(this, script.pathID, data, script.fileID)
-
-                MonoScript(record).className
+                readScript(script.fileID, script.pathID).className
             }
         }
     }
@@ -98,6 +119,37 @@ class UnityScene(
         return copy
     }
 
+    internal inline fun <reified T : UnityObject> addScript(
+        owner: GameObject,
+        objects: ObjectIndex<T>,
+    ): T {
+        check(owner.components.none { it.fileID == 0 && it.pathID in objects })
+
+        val name = T::class.java.simpleName
+        val data = Templates.create(name)
+        val script = findScript(name)
+
+        val info = AssetFileInfo().apply {
+            typeIdOrIndex = registerScript(script)
+            typeId = AssetClassID.MonoBehaviour.id
+            pathId = nextId++
+        }
+
+        metadata.addAssetInfo(info)
+
+        val record = Record(this, info.pathId, data)
+        val header = MonoBehaviour(record)
+
+        header.gameObject.pointTo(owner)
+        header.enabled = 1
+        header.script.pointTo(script)
+
+        val component = objects.add(record)
+        owner.components.append(component)
+
+        return component
+    }
+
     internal fun markChanged(record: Record) {
         check(record.fileID == 0)
         changes[record.id] = record.data
@@ -125,7 +177,7 @@ class UnityScene(
         noinline constructor: (Record) -> T,
     ) = lazy {
         val name = T::class.java.simpleName
-        behaviours.getValue(name).readObjects(name, constructor)
+        behaviours[name].orEmpty().readObjects(name, constructor)
     }
 
     private fun <T : UnityObject> List<AssetFileInfo>.readObjects(
@@ -145,6 +197,44 @@ class UnityScene(
         return getValue(ref.pathID)
     }
 
+    private fun registerScript(script: MonoScript): Int {
+        val type = AssetClassID.MonoBehaviour.id
+        val reference = AssetPPtr(script.record.fileID, script.id)
+        val index = metadata.scriptTypes.indexOf(reference)
+
+        if (index >= 0) {
+            val existing = metadata.findTypeTreeTypeIndexById(type, index)
+            if (existing >= 0) return existing
+        }
+
+        val hash = script.propertiesHash
+        val (id, _) = scriptHashes.single { it.second.contentEquals(hash.data) }
+
+        if (index < 0) metadata.scriptTypes.add(reference)
+
+        metadata.typeTreeTypes.add(
+            TypeTreeType().apply {
+                typeId = type
+                scriptTypeIndex = if (index >= 0) index else metadata.scriptTypes.lastIndex
+                scriptIdHash = Hash128(id)
+                typeHash = hash
+            }
+        )
+
+        return metadata.typeTreeTypes.lastIndex
+    }
+
+    private fun findScript(name: String): MonoScript {
+        val (fileID, pathID) = scripts.getValue(name).single()
+        return readScript(fileID, pathID)
+    }
+
+    private fun readScript(fileID: Int, pathID: Long): MonoScript {
+        val bytes = fileFor(fileID).getObjectData(pathID)
+        val data = Templates.read(AssetClassID.MonoScript.name, bytes)
+        return MonoScript(Record(this, pathID, data, fileID))
+    }
+
     private fun fileFor(fileID: Int): AssetsFile =
         if (fileID == 0) file else externalFiles[fileID - 1].value
 }
@@ -159,6 +249,17 @@ val GameObject.parent: GameObject?
     get() = scene.parentOf(this)
 
 fun GameObject.find(path: String) = children.findPath(path)
+
+inline fun <reified T : UnityObject> GameObject.add(): T =
+    addScript(T::class.java) as T
+
+@PublishedApi
+internal fun GameObject.addScript(type: Class<out UnityObject>): UnityObject =
+    when (type) {
+        UIButtonActivate::class.java -> scene.addScript(this, scene.index.buttonActivate)
+        DontDestroyOnLoad::class.java -> scene.addScript(this, scene.index.dontDestroyOnLoad)
+        else -> error("Unsupported script: ${type.name}")
+    }
 
 internal fun <T : UnityObject> GameObject.componentIn(index: Map<Long, T>): T =
     components.mapNotNull { ref ->
