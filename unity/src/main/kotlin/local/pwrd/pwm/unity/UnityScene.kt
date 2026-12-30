@@ -4,6 +4,7 @@ import com.github.jpabscale.asset4j.io.AssetsFileReader
 import com.github.jpabscale.asset4j.io.AssetsFileWriter
 import com.github.jpabscale.asset4j.serializedfile.AssetFileInfo
 import com.github.jpabscale.asset4j.serializedfile.AssetsFile
+import com.github.jpabscale.asset4j.serializedfile.ContentReplacerFromBuffer
 import com.github.jpabscale.asset4j.typetree.AssetClassID
 
 class UnityScene(
@@ -16,6 +17,7 @@ class UnityScene(
         lazy { parseAssets(loadExternal(entry.pathName)) }
     }
 
+    private val changes = mutableMapOf<Long, Field>()
     private val objectsByType = metadata.assetInfos.groupBy { it.typeId }
     private val behaviours by lazy {
         val names = mutableMapOf<Pair<Int, Long>, String>()
@@ -45,9 +47,19 @@ class UnityScene(
     fun find(path: String) = roots.findPath(path)
 
     fun save(): ByteArray {
+        changes.forEach { (id, data) ->
+            val info = checkNotNull(metadata.getAssetInfo(id))
+            info.replacer = ContentReplacerFromBuffer(data.writeToByteArray())
+        }
+
         val writer = AssetsFileWriter()
         file.write(writer)
         return writer.toByteArray()
+    }
+
+    internal fun markChanged(record: Record) {
+        check(record.fileID == 0)
+        changes[record.id] = record.data
     }
 
     internal fun ownerOf(transform: Transform) =

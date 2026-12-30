@@ -38,6 +38,7 @@ internal class Scalar<T>(
         accessor.get(checkNotNull(thisRef.data[key].value))
 
     override fun setValue(thisRef: UnityValue, property: KProperty<*>, value: T) {
+        thisRef.record.scene.markChanged(thisRef.record)
         accessor.set(checkNotNull(thisRef.data[key].value), value)
     }
 }
