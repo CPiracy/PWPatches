@@ -51,6 +51,7 @@ val packageIdentityPatch = patch(
                 provider.setAttribute("android:authorities", updatedAuthority)
             }
 
+            xml.elements("application").single().setAttribute("android:appCategory", "game")
             xml.root.setAttribute("package", newPackageName)
         }
     }
