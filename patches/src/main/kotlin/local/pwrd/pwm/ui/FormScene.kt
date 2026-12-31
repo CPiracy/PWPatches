@@ -140,10 +140,24 @@ internal class FormScene(private val scene: UnityScene) {
     }
 
     private fun createFrame(root: GameObject, width: Int, height: Int) {
-        root.copy(templates.buttonBackground.sprite).apply {
+        val border = root.copy(templates.buttonBackground.sprite).apply {
             useSprite(Theme.FIELD)
+            type = Theme.SLICED
             this.width = width
             this.height = height
+        }
+
+        node(root, "Fill").copy(border).apply {
+            this.width = width - 2 * Theme.FIELD_BORDER
+            this.height = height - 2 * Theme.FIELD_BORDER
+            depth = border.depth + 1
+        }
+
+        val tint = templates.content.label.color
+        border.color.apply {
+            r = tint.r
+            g = tint.g
+            b = tint.b
         }
     }
 

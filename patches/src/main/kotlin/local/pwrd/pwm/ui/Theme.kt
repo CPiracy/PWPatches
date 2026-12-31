@@ -6,6 +6,9 @@ internal object Theme {
     const val TOGGLE = "common_x_toggle_02"
     const val CHECKMARK = "common_x_toggle_01"
 
+    const val SLICED = 1
+    const val FIELD_BORDER = 2
+
     const val BUTTON_TEXT_SCALE = 0.8f
     const val DISABLED_BRIGHTNESS = 0.8f
 
