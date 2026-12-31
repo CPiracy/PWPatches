@@ -6,6 +6,9 @@ internal object Theme {
     const val TOGGLE = "common_x_toggle_02"
     const val CHECKMARK = "common_x_toggle_01"
 
+    const val BUTTON_TEXT_SCALE = 0.8f
+    const val DISABLED_BRIGHTNESS = 0.8f
+
     fun button(style: ButtonStyle) = when (style) {
         ButtonStyle.GOLD -> "tongyong_btn_anniu02"
         ButtonStyle.SILVER -> "tongyong_btn_anniu01"

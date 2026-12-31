@@ -9,14 +9,14 @@ internal class FormScene(private val scene: UnityScene) {
     private val layout = Layout()
     private val templates = FormTemplates(scene)
 
+    private val canvas by lazy { createCanvas() }
+    private val panel by lazy { createPanel() }
+    private val background by lazy { createBackground() }
+
     fun build() {
-        val canvas = createCanvas()
-        val panel = createPanel(canvas)
-
-        createCamera(panel)
-
-        val background = createBackground(panel)
-        createHeader(panel, background)
+        createCamera()
+        createHeader(background)
+        createSwitch(panel)
     }
 
     private fun createCanvas() = scene.create("FormsRoot", templates.canvas).apply {
@@ -26,15 +26,15 @@ internal class FormScene(private val scene: UnityScene) {
         add<DontDestroyOnLoad>()
     }
 
-    private fun createPanel(canvas: GameObject) =
-        scene.create("FormsPanel", templates.tip, canvas).apply {
+    private fun createPanel() =
+        scene.create(UiNames.PANEL, templates.tip, canvas).apply {
             layer = FORMS_LAYER
             isActive = false
             copy(templates.tip.panel)
             copy(templates.tip.rigidbody)
         }
 
-    private fun createCamera(panel: GameObject) {
+    private fun createCamera() {
         val source = templates.camera
         val camera = scene.create("UiCamera", source, panel)
 
@@ -46,7 +46,7 @@ internal class FormScene(private val scene: UnityScene) {
         }
     }
 
-    private fun createBackground(panel: GameObject): GameObject {
+    private fun createBackground(): GameObject {
         node(panel, "UiMask").copy(templates.mask.sprite)
 
         val background = node(panel, "UiBackground")
@@ -58,7 +58,7 @@ internal class FormScene(private val scene: UnityScene) {
         return background
     }
 
-    private fun createHeader(panel: GameObject, background: GameObject) {
+    private fun createHeader(background: GameObject) {
         val title = node(panel, "UiTitle", y = layout.titleY)
 
         title.copy(templates.title.label).apply {
@@ -81,6 +81,48 @@ internal class FormScene(private val scene: UnityScene) {
 
         right.leftAnchor.bind(title, Anchor.RIGHT, layout.headerLineGap)
         right.rightAnchor.bind(background, Anchor.RIGHT, -layout.closeOffset)
+    }
+
+    private fun createButton(page: GameObject, button: Button, x: Float) {
+        val root = node(page, button.action.name, x, layout.buttonY)
+
+        root.copy(templates.buttonBackground.sprite).apply {
+            useSprite(Theme.button(button.style))
+            width = layout.buttonWidth
+            height = layout.buttonHeight
+        }
+
+        val caption = node(root, "Label")
+
+        caption.transform.localScale.apply {
+            this.x = Theme.BUTTON_TEXT_SCALE
+            y = Theme.BUTTON_TEXT_SCALE
+        }
+
+        caption.copy(templates.buttonLabel.label).apply {
+            text = ""
+            maxLineCount = 1
+        }
+    }
+
+    private fun createButtons(page: GameObject, form: Form) {
+        form.secondary?.let {
+            createButton(page, it, -layout.buttonX)
+        }
+
+        val x = if (form.secondary == null) 0f else layout.buttonX
+        createButton(page, form.primary, x)
+    }
+
+    private fun createSwitch(target: GameObject) {
+        for (visible in listOf(false, true)) {
+            val name = UiNames.visibility(target.name, visible)
+
+            node(canvas, name).add<UIButtonActivate>().apply {
+                this.target.pointTo(target)
+                state = if (visible) 1 else 0
+            }
+        }
     }
 
     private fun node(

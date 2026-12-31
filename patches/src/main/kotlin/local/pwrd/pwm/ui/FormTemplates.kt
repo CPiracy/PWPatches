@@ -18,4 +18,9 @@ internal class FormTemplates(scene: UnityScene) {
 
     val rightLine = title.find("line01")
     val leftLine = rightLine.find("line01 (1)")
+
+    private val button = window.find("Buttons/01CancelButton")
+
+    val buttonBackground = button.find("Background")
+    val buttonLabel = button.find("Label")
 }
