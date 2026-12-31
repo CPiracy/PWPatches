@@ -126,12 +126,100 @@ internal class FormScene(private val scene: UnityScene) {
         }
     }
 
+    private fun createText(
+        root: GameObject,
+        width: Int = layout.contentWidth,
+        height: Int = layout.textHeight,
+    ) {
+        root.copy(templates.content.label).apply {
+            this.width = width
+            this.height = height
+            maxLineCount = 1
+            text = ""
+        }
+    }
+
+    private fun createFrame(root: GameObject, width: Int, height: Int) {
+        root.copy(templates.buttonBackground.sprite).apply {
+            useSprite(Theme.FIELD)
+            this.width = width
+            this.height = height
+        }
+    }
+
+    private fun createField(root: GameObject) {
+        createFrame(root, layout.fieldWidth, layout.fieldHeight)
+        createText(node(root, "Label"))
+    }
+
+    private fun createToggle(root: GameObject) {
+        val box = node(root, "Box", x = layout.toggleX.toFloat())
+
+        val background = box.copy(templates.buttonBackground.sprite).apply {
+            useSprite(Theme.TOGGLE)
+            width = layout.toggleSize
+            height = layout.toggleSize
+        }
+
+        val mark = node(box, "Checkmark")
+        mark.isActive = false
+
+        mark.copy(templates.buttonBackground.sprite).apply {
+            useSprite(Theme.CHECKMARK)
+            width = layout.toggleSize
+            height = layout.toggleSize
+            depth = background.depth + 1
+        }
+
+        createText(node(root, "Label"))
+    }
+
+    private fun createFingerprint(root: GameObject) {
+        createFrame(root, layout.fingerprintWidth, layout.fingerprintHeight)
+
+        repeat(layout.fingerprintLines) { index ->
+            val line = node(root, "Hex$index", y = layout.fingerprintY(index))
+            createText(line, layout.fingerprintWidth, layout.fingerprintStep)
+        }
+    }
+
+    private fun createContent(page: GameObject, form: Form) {
+        val positions = layout.rowPositions(form.rows)
+
+        form.rows.forEachIndexed { index, row ->
+            val root = node(page, UiNames.row(index), y = positions[index])
+
+            when (row) {
+                is FormRow.Text -> createText(root)
+                is FormRow.Field -> createField(root)
+                is FormRow.Toggle -> createToggle(root)
+                FormRow.Fingerprint -> createFingerprint(root)
+            }
+        }
+    }
+
+    private fun createClose(page: GameObject) {
+        val root = node(page, "UiClose", layout.closeX, layout.closeY)
+
+        root.copy(templates.buttonBackground.sprite).apply {
+            useSprite(Theme.CLOSE)
+            width = layout.closeSize
+            height = layout.closeSize
+            depth = templates.rightLine.sprite.depth + 1
+        }
+    }
+
     private fun createPage(form: Form, switching: Boolean) {
         val page = node(panel, UiNames.page(form.id, switching))
         page.isActive = false
 
+        createContent(page, form)
         createButtons(page, form)
         createSwitch(page)
+
+        if (form.close != null) {
+            createClose(page)
+        }
     }
 
     private fun createPages() {

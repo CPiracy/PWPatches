@@ -27,6 +27,7 @@ class Layout(
 
     val fingerprintHeight: Int = 140,
     val fingerprintStep: Int = 28,
+    val fingerprintLines: Int = 4,
 ) {
     val contentWidth = width - 2 * buttonSidePadding
     val fieldWidth = contentWidth
@@ -64,4 +65,7 @@ class Layout(
             center
         }
     }
+
+    fun fingerprintY(index: Int) =
+        ((fingerprintLines - 1) / 2f - index) * fingerprintStep
 }

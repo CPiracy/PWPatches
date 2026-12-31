@@ -8,4 +8,6 @@ object UiNames {
 
     fun page(id: FormId, switching: Boolean) =
         if (switching) "UiSwitch${id.name}" else "UiPage${id.name}"
+
+    fun row(index: Int) = "UiRow$index"
 }
