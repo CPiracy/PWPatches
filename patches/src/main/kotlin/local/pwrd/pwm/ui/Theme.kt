@@ -1,0 +1,13 @@
+package local.pwrd.pwm.ui
+
+internal object Theme {
+    const val FIELD = "Chat_bg_input_xinxi"
+    const val CLOSE = "common_x_button_close_01"
+    const val TOGGLE = "common_x_toggle_02"
+    const val CHECKMARK = "common_x_toggle_01"
+
+    fun button(style: ButtonStyle) = when (style) {
+        ButtonStyle.GOLD -> "tongyong_btn_anniu02"
+        ButtonStyle.SILVER -> "tongyong_btn_anniu01"
+    }
+}
