@@ -6,9 +6,8 @@ class Layout(
 
     val headerPadding: Int = 24,
     val headerHeight: Int = 28,
-
+    val headerLineGap: Int = 12,
     val closeSize: Int = 52,
-    val closeOffset: Float = 39.5f,
 
     val paddingTop: Int = 8,
     val paddingBottom: Int = 8,
@@ -34,6 +33,7 @@ class Layout(
     val fingerprintWidth = contentWidth
 
     val titleY = height / 2f - headerPadding - headerHeight / 2f
+    val closeOffset = headerPadding + headerHeight / 2
     val closeX = width / 2f - closeOffset
     val closeY = titleY
 

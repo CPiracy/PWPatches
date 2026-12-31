@@ -93,7 +93,7 @@ val scalarTypes = mapOf(
 val valueTypes = setOf(
     "Vector2", "Vector2f", "Vector3f", "Vector4",
     "Quaternionf", "Color", "ColorRGBA",
-    "Rect", "Rectf", "BitField",
+    "Rect", "Rectf", "BitField", "AnchorPoint",
 )
 
 val memberPrefix = Regex("^m_|^m(?=[A-Z])")
