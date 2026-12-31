@@ -17,6 +17,7 @@ internal class FormScene(private val scene: UnityScene) {
         createCamera()
         createHeader(background)
         createSwitch(panel)
+        createPages()
     }
 
     private fun createCanvas() = scene.create("FormsRoot", templates.canvas).apply {
@@ -123,6 +124,27 @@ internal class FormScene(private val scene: UnityScene) {
                 state = if (visible) 1 else 0
             }
         }
+    }
+
+    private fun createPage(form: Form, switching: Boolean) {
+        val page = node(panel, UiNames.page(form.id, switching))
+        page.isActive = false
+
+        createButtons(page, form)
+        createSwitch(page)
+    }
+
+    private fun createPages() {
+        for (switching in listOf(false, true)) {
+            createPage(Forms.server(switching), switching)
+            createPage(Forms.trust(switching), switching)
+            createPage(Forms.retrust(switching), switching)
+            createPage(Forms.fingerprint(switching), switching)
+            createPage(Forms.login(switching), switching)
+            createPage(Forms.code(switching), switching)
+        }
+
+        createPage(Forms.account(), false)
     }
 
     private fun node(
